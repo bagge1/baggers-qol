@@ -1,0 +1,16 @@
+# baggers-qol: used by gui/qol_governor_map.gui to tell which building the build mode is placing.
+qol_build_is_local_governor = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = {
+		scope:qol_building_type = building_type:local_governor
+	}
+}
+
+qol_build_is_naval_governor = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = {
+		scope:qol_building_type = building_type:naval_governor
+	}
+}

@@ -1,0 +1,1 @@
+﻿gui/qol_governor_map.gui = qol_governor_mapmode_switch

@@ -1,0 +1,27 @@
+# baggers-qol: where a governor building could go right now (mirrors vanilla
+# local_governor / naval_governor location_potential + city rank). Used by the
+# qol_build_*_governor map modes. Location scope.
+
+qol_can_hold_local_governor = {
+	OR = {
+		location_rank = location_rank:city
+		location_rank = location_rank:megalopolis
+	}
+	has_road_to_capital = yes
+	is_capital = no
+	is_historical_capital = no
+	has_proximity_source_building = no
+}
+
+qol_can_hold_naval_governor = {
+	OR = {
+		location_rank = location_rank:city
+		location_rank = location_rank:megalopolis
+	}
+	is_port = yes
+	is_overseas_for_owner = no
+	NOT = { is_connected_to_through_realm = owner.capital }
+	is_capital = no
+	is_historical_capital = no
+	has_proximity_source_building = no
+}

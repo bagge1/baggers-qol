@@ -1,0 +1,98 @@
+# baggers-qol: invisible helper. While the build mode places a Bailiff, show our
+# qol_build_bailiff map mode on top of the vanilla build map mode; same for forts
+# (qol_build_fort) and production buildings (qol_build_profit). Other buildings keep vanilla.
+# Profitability: widget 1 asks the game (scripted gui effect) to remember the building and the best
+# profit among own locations; once that is done widget 2 shows the map mode. Leaving clears it.
+window = {
+	name = "qol_build_mapmode_switch"
+	size = { 0 0 }
+	movable = no
+	alwaystransparent = yes
+
+	widget = {
+		size = { 0 0 }
+		alwaystransparent = yes
+		visible = "[GetScriptedGui('qol_build_is_bailiff').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End)]"
+
+		state = {
+			name = _show
+			on_start = "[PdxGuiWidget.PushMapModeOverride(GetMapMode('qol_build_bailiff'))]"
+		}
+		state = {
+			name = _hide
+			on_start = "[PdxGuiWidget.PopMapModeOverride]"
+		}
+	}
+
+	widget = {
+		size = { 0 0 }
+		alwaystransparent = yes
+		visible = "[GetScriptedGui('qol_build_is_fort').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End)]"
+
+		state = {
+			name = _show
+			on_start = "[PdxGuiWidget.PushMapModeOverride(GetMapMode('qol_build_fort'))]"
+		}
+		state = {
+			name = _hide
+			on_start = "[PdxGuiWidget.PopMapModeOverride]"
+		}
+	}
+
+	widget = {
+		size = { 0 0 }
+		alwaystransparent = yes
+		visible = "[And(GetScriptedGui('qol_build_profit_select').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End), Not(GetScriptedGui('qol_build_profit_ready').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End)))]"
+
+		state = {
+			name = _show
+			on_start = "[GetScriptedGui('qol_build_profit_select').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End)]"
+		}
+	}
+
+	widget = {
+		size = { 0 0 }
+		alwaystransparent = yes
+		visible = "[GetScriptedGui('qol_build_profit_ready').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End)]"
+
+		state = {
+			name = _show
+			on_start = "[PdxGuiWidget.PushMapModeOverride(GetMapMode('qol_build_profit'))]"
+		}
+		state = {
+			name = _hide
+			on_start = "[PdxGuiWidget.PopMapModeOverride]"
+			on_start = "[GetScriptedGui('qol_build_profit_clear').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]"
+		}
+	}
+
+	widget = {
+		size = { 0 0 }
+		alwaystransparent = yes
+		visible = "[GetScriptedGui('qol_build_is_mason').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End)]"
+
+		state = {
+			name = _show
+			on_start = "[PdxGuiWidget.PushMapModeOverride(GetMapMode('qol_build_masonry'))]"
+		}
+		state = {
+			name = _hide
+			on_start = "[PdxGuiWidget.PopMapModeOverride]"
+		}
+	}
+
+	widget = {
+		size = { 0 0 }
+		alwaystransparent = yes
+		visible = "[GetScriptedGui('qol_build_is_lumber_mill').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End)]"
+
+		state = {
+			name = _show
+			on_start = "[PdxGuiWidget.PushMapModeOverride(GetMapMode('qol_build_lumber'))]"
+		}
+		state = {
+			name = _hide
+			on_start = "[PdxGuiWidget.PopMapModeOverride]"
+		}
+	}
+}
