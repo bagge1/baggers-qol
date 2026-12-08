@@ -1,0 +1,40 @@
+﻿l_english:
+ # Game rules
+ rule_qol_megalopolis_market_center: "Megalopolis Needs Market Center"
+ setting_qol_megalopolis_market_center_required: "Yes"
+ setting_qol_megalopolis_market_center_required_desc: "A location needs 200,000 population and must be a market center to become a Megalopolis."
+ setting_qol_megalopolis_market_center_not_required: "No"
+ setting_qol_megalopolis_market_center_not_required_desc: "Any location with 200,000 population can become a Megalopolis."
+ rule_qol_regional_governors: "Regional Governors"
+ setting_qol_regional_governors_dynamic: "Dynamic"
+ setting_qol_regional_governors_dynamic_desc: "The share of a region's land you must own depends on its size: 90% up to 102 land locations, 80% up to 170, 70% up to 335, 60% up to 450, otherwise 50%. Regions under 20 land locations and the capital region never count."
+ setting_qol_regional_governors_50: "50%"
+ setting_qol_regional_governors_50_desc: "Owning 50% of a region's land grants one extra local governor. The capital region does not count."
+ setting_qol_regional_governors_70: "70%"
+ setting_qol_regional_governors_70_desc: "Owning 70% of a region's land grants one extra local governor. The capital region does not count."
+ setting_qol_regional_governors_90: "90%"
+ setting_qol_regional_governors_90_desc: "Owning 90% of a region's land grants one extra local governor. The capital region does not count."
+
+ # Regional governors
+ AUTO_MODIFIER_NAME_qol_regional_governors: "Regional Governors"
+ AUTO_MODIFIER_DESC_qol_regional_governors: "One extra local governor for every region outside our capital region where we own enough land."
+
+ # City Suitability map mode
+ mapmode_qol_city_suitability_name: "City Suitability"
+ MAPMODE_QOL_CITY_SUITABILITY: "#T $mapmode_qol_city_suitability_name$#!\nHow well each [location|e] could support a new city of 40,000 people:\n#G Green#!: the best location in your country\n#Y Yellow#!: half as good\n#R Red#!: unsuitable\nThe score counts the [province|e]'s [food|e] when fully built up, proximity and [market_access|e], plus harbor and [market|e] center on the coast. Valuable raw materials lower it, since a city loses half its raw material output.\nStripes show the province's food balance right now, colored like the Province Food map mode."
+ QOL_LEGEND_SUITABILITY_BEST: "Best in your country"
+ QOL_LEGEND_SUITABILITY_MID: "Half as good"
+ QOL_LEGEND_SUITABILITY_LOW: "Unsuitable"
+ QOL_SUITABILITY_TT_INLAND: "#T [ROOT.GetLocation.GetName]#!\nCity Suitability: #Y [ROOT.GetLocation.MakeScope.ScriptValue('qol_suitability_score')|0]#!/100\nCity Suitability (without food penalty): #Y [ROOT.GetLocation.MakeScope.ScriptValue('qol_suitability_score_no_food')|0]#!/100\nProvince food with a city here: #Y [ROOT.GetLocation.MakeScope.ScriptValue('qol_city_food_ratio_pct')|0]%#! of need (100% = self-sufficient, 125% = max growth)\nWeights: food 50%, proximity 30%, market access 20%\nCritical RGO: #R -[ROOT.GetLocation.MakeScope.ScriptValue('qol_rgo_critical_pct')|0]#! (RGO value lost by becoming a city, full at 3x your average)"
+ QOL_SUITABILITY_TT_COASTAL: "#T [ROOT.GetLocation.GetName]#!\nCity Suitability: #Y [ROOT.GetLocation.MakeScope.ScriptValue('qol_suitability_score')|0]#!/100\nCity Suitability (without food penalty): #Y [ROOT.GetLocation.MakeScope.ScriptValue('qol_suitability_score_no_food')|0]#!/100\nProvince food with a city here: #Y [ROOT.GetLocation.MakeScope.ScriptValue('qol_city_food_ratio_pct')|0]%#! of need (100% = self-sufficient, 125% = max growth)\nWeights: food 40%, proximity 25%, market access 15%, harbor 15%, market center 5%\nCritical RGO: #R -[ROOT.GetLocation.MakeScope.ScriptValue('qol_rgo_critical_pct')|0]#! (RGO value lost by becoming a city, full at 3x your average)"
+
+ # Food map mode (replaces the vanilla colours)
+ QOL_LEGEND_FOOD_DEFICIT: "Cannot feed itself"
+ QOL_LEGEND_FOOD_SELF_SUFFICIENT: "Self-sufficient (100%)"
+ QOL_LEGEND_FOOD_MAX_GROWTH: "Max food growth (125%)"
+ QOL_LEGEND_FOOD_HUB: "Food hub, large surplus"
+ QOL_FOOD_NUMBERS: "Food balance now: #Y [ROOT.GetLocation.MakeScope.ScriptValue('qol_food_now_net')|+=1]#! per month, production #Y [ROOT.GetLocation.MakeScope.ScriptValue('qol_food_now_ratio_pct')|0]%#! of consumption."
+ QOL_FOOD_TT_DEFICIT: "#T [ROOT.GetLocation.GetName]#!\n$QOL_FOOD_NUMBERS$\n#R Red:#! this province cannot feed itself right now."
+ QOL_FOOD_TT_GROWING: "#T [ROOT.GetLocation.GetName]#!\n$QOL_FOOD_NUMBERS$\n#Y Yellow to green:#! self-sufficient; full green at 125% gives the max food growth bonus."
+ QOL_FOOD_TT_MAX: "#T [ROOT.GetLocation.GetName]#!\n$QOL_FOOD_NUMBERS$\n#G Green:#! max food growth, the rest is sold to the market."
+ QOL_FOOD_TT_HUB: "#T [ROOT.GetLocation.GetName]#!\n$QOL_FOOD_NUMBERS$\n#G Dark green:#! a food hub, with a large surplus for the market."

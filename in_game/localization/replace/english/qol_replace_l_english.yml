@@ -1,0 +1,2 @@
+﻿l_english:
+ MAPMODE_FOOD: "#T $mapmode_food_name$#!\nColors each [province|e] by its [food|e] balance right now:\n#R Red#!: cannot feed itself\n#Y Yellow#!: just self-sufficient\n#G Green#!: maximum population growth\n#G Dark green#!: darker means a higher percentage of the market's food\nThe numbers show the monthly food balance."

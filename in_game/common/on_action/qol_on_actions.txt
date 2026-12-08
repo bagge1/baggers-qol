@@ -1,0 +1,47 @@
+﻿# Quality of Life & UI Enhancements on_actions (appended to the vanilla ones, no override)
+
+on_game_started_after_lobby = {
+	on_actions = { qol_game_start }
+}
+
+monthly_country_pulse = {
+	on_actions = { qol_monthly_country }
+}
+
+yearly_country_pulse = {
+	on_actions = { qol_yearly_country }
+}
+
+qol_game_start = {
+	effect = {
+		every_country = {
+			limit = { num_locations >= 5 }
+			qol_update_regional_governors = yes
+		}
+	}
+}
+
+# Humans: governors, child education and the suitability map mode scale every month
+qol_monthly_country = {
+	effect = {
+		if = {
+			limit = { is_human = yes }
+			qol_update_regional_governors = yes
+			qol_auto_child_education = yes
+			qol_update_suitability_max = yes
+		}
+	}
+}
+
+# AI: governors once a year (cheaper)
+qol_yearly_country = {
+	effect = {
+		if = {
+			limit = {
+				is_human = no
+				num_locations >= 5
+			}
+			qol_update_regional_governors = yes
+		}
+	}
+}

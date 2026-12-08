@@ -1,0 +1,29 @@
+﻿# Quality of Life & UI Enhancements: host settings (game setup screen)
+
+# Does a megalopolis need to be a market center?
+qol_megalopolis_market_center = {
+	default = qol_megalopolis_market_center_required
+	qol_megalopolis_market_center_required = {
+		flag = flavour_rule
+	}
+	qol_megalopolis_market_center_not_required = {
+		flag = flavour_rule
+	}
+}
+
+# How much of a region you must own to get an extra local governor (capital region never counts)
+qol_regional_governors = {
+	default = qol_regional_governors_dynamic
+	qol_regional_governors_dynamic = {	# share scaled by region size, see qol_governor_values.txt
+		flag = flavour_rule
+	}
+	qol_regional_governors_50 = {
+		flag = flavour_rule
+	}
+	qol_regional_governors_70 = {
+		flag = flavour_rule
+	}
+	qol_regional_governors_90 = {
+		flag = flavour_rule
+	}
+}

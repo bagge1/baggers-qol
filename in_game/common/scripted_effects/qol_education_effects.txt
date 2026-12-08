@@ -1,0 +1,52 @@
+﻿# Scope: country. Every child of the ruler gets the best education for its traits once, when 3 years old.
+# Priority adm > mil > dip. Never touches a child that already has a chosen education, and runs only
+# once per child, so the player can change it afterwards.
+qol_auto_child_education = {
+	ruler ?= {
+		every_child = {
+			limit = {
+				is_adult = no
+				age_in_years >= 3
+				NOT = { has_variable = qol_education_checked }
+			}
+			set_variable = { name = qol_education_checked }
+			if = {
+				limit = {
+					NOR = {
+						has_child_education = administrative_education
+						has_child_education = diplomatic_education
+						has_child_education = military_education
+						has_child_education = expensive_in_depth_education
+						has_child_education = orthodox_education
+					}
+				}
+				if = {
+					limit = {
+						OR = {
+							has_trait = child_intelligent	# adm
+							has_trait = child_shrewd		# adm + mil
+							has_trait = child_ambitious		# adm + dip
+						}
+					}
+					set_child_education = child_education:administrative_education
+				}
+				else_if = {
+					limit = {
+						OR = {
+							has_trait = child_rowdy		# mil
+							has_trait = child_gallant	# mil + dip
+						}
+					}
+					set_child_education = child_education:military_education
+				}
+				else_if = {
+					limit = { has_trait = child_gregarious }	# dip
+					set_child_education = child_education:diplomatic_education
+				}
+				else = {
+					set_child_education = child_education:administrative_education
+				}
+			}
+		}
+	}
+}

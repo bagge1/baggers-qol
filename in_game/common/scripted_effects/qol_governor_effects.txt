@@ -1,0 +1,21 @@
+﻿# Scope: country. Counts regions (not the capital region) where the country owns enough land
+# and stores the result in var:qol_governor_slots, read by the auto modifier qol_regional_governors.
+qol_update_regional_governors = {
+	save_scope_as = qol_country
+	set_variable = { name = qol_governor_slots value = 0 }
+	every_region = {
+		limit = {
+			any_owner_in_region = { this = scope:qol_country }
+			NOT = { this = scope:qol_country.capital.region }
+		}
+		if = {
+			limit = {
+				qol_region_total_locations >= qol_governor_min_region_locations
+				qol_region_owned_share >= qol_region_required_share
+			}
+			scope:qol_country = {
+				change_variable = { name = qol_governor_slots add = 1 }
+			}
+		}
+	}
+}

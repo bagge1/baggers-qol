@@ -1,0 +1,16 @@
+{
+  "name": "Quality of Life & UI Enhancements",
+  "id": "qol_ui_enhancements",
+  "version": "0.1.0",
+  "supported_game_version": "1.*",
+  "short_description": "Quality of life and map mode improvements: megalopolis anywhere, regional governors, automatic child education, clearer rivers and new food map modes.",
+  "tags": [
+    "Gameplay",
+    "Map",
+    "Utilities"
+  ],
+  "relationships": [],
+  "game_custom_data": {
+    "replace_paths": []
+  }
+}

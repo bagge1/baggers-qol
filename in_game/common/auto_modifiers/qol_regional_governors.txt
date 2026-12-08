@@ -1,0 +1,18 @@
+﻿# +1 local governor per region owned above the game-rule threshold (count kept in var:qol_governor_slots)
+qol_regional_governors = {
+	category = country
+	requires_real = yes
+	alert = no
+	icon = "gfx/interface/icons/modifiers/qol_regional_governors.dds"
+
+	potential_trigger = {
+		has_variable = qol_governor_slots
+		var:qol_governor_slots > 0
+	}
+
+	scales_with = {
+		value = var:qol_governor_slots
+	}
+
+	num_local_governors = 1
+}

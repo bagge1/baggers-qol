@@ -1,0 +1,60 @@
+﻿# Regional governors. Scope: region. scope:qol_country = the country being counted.
+
+# Regions with fewer land locations never give a governor (ocean regions with a few islands, Macaronesia)
+qol_governor_min_region_locations = 20
+
+qol_region_total_locations = {
+	value = 0
+	every_ownable_location_in_region = {
+		add = 1
+	}
+}
+
+qol_region_owned_locations = {
+	value = 0
+	every_ownable_location_in_region = {
+		limit = { owner ?= scope:qol_country }
+		add = 1
+	}
+}
+
+# Share of the region's land the country must own
+qol_region_required_share = {
+	if = {
+		limit = { has_game_rule = qol_regional_governors_50 }
+		value = 0.5
+	}
+	else_if = {
+		limit = { has_game_rule = qol_regional_governors_70 }
+		value = 0.7
+	}
+	else_if = {
+		limit = { has_game_rule = qol_regional_governors_90 }
+		value = 0.9
+	}
+	# Dynamic (August): share by region size in land locations
+	else_if = {
+		limit = { qol_region_total_locations <= 102 }
+		value = 0.9
+	}
+	else_if = {
+		limit = { qol_region_total_locations <= 170 }
+		value = 0.8
+	}
+	else_if = {
+		limit = { qol_region_total_locations <= 335 }
+		value = 0.7
+	}
+	else_if = {
+		limit = { qol_region_total_locations <= 450 }
+		value = 0.6
+	}
+	else = {
+		value = 0.5
+	}
+}
+
+qol_region_owned_share = {
+	value = qol_region_owned_locations
+	divide = { value = qol_region_total_locations min = 1 }
+}

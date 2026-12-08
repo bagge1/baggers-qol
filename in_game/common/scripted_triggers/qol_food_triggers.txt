@@ -1,0 +1,31 @@
+﻿# Location scope
+
+qol_can_irrigate = {
+	OR = {
+		has_river = yes
+		is_adjacent_to_lake = yes
+	}
+}
+
+qol_can_farming_village = {	# same list as vanilla farming_village
+	OR = {
+		raw_material = goods:wheat
+		raw_material = goods:maize
+		raw_material = goods:rice
+		raw_material = goods:millet
+		raw_material = goods:legumes
+		raw_material = goods:potato
+		raw_material = goods:livestock
+		raw_material = goods:olives
+		raw_material = goods:fruit
+		raw_material = goods:wool
+	}
+}
+
+qol_can_windmill = {	# same list as vanilla windmill
+	OR = {
+		raw_material = goods:wheat
+		raw_material = goods:rice
+		raw_material = goods:millet
+	}
+}

@@ -1,0 +1,15 @@
+﻿# Scope: country (humans, monthly). Stores the best City Suitability score among the
+# country's own locations, so the map mode can colour that location full green.
+qol_update_suitability_max = {
+	set_variable = { name = qol_rgo_avg value = qol_country_rgo_avg }
+	set_variable = { name = qol_suitability_max value = 1 }
+	ordered_owned_location = {
+		order_by = qol_suitability_score
+		max = 1
+		save_scope_as = qol_best_location
+	}
+	if = {
+		limit = { exists = scope:qol_best_location }
+		set_variable = { name = qol_suitability_max value = scope:qol_best_location.qol_suitability_score }
+	}
+}

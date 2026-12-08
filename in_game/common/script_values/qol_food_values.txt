@@ -1,0 +1,427 @@
+﻿# Food maths for the Food and City Suitability map modes.
+# Estimates what a province could produce when fully built up with the owner's current
+# advances, and what it consumes when every town/city is counted as at least a 40k city.
+# Tunable numbers are at the top. Population is in thousands (40 = 40,000).
+
+qol_city_pop = 40					# every town/city/megalopolis (and the candidate) counts as at least this big
+qol_city_food_per_thousand = 3.23	# food per 1,000 city pops: vanilla city mix 42% burghers (4), 42% laborers (1), 10% soldiers (5), 4% clergy (5), 2% nobles (20)
+qol_farming_village_bonus = 0.025	# raw material output per farming village level (vanilla local_raw_material_output)
+qol_irrigation_bonus = 0.05			# food per irrigation level (vanilla monthly_food_productivity_weak_bonus, value to verify)
+qol_windmill_bonus = 0.1			# wheat/rice/millet output (vanilla windmill)
+qol_city_food_penalty = 0.8			# a new city keeps 80% of its own food production (vanilla city rank -20%)
+qol_town_to_city_food = 0.889		# towns are counted as cities: 0.8 / 0.9 (vanilla town rank -10%)
+qol_rural_food_bonus = 0.5			# rural settlement food bonus lost by a new city (vanilla monthly_food_productivity_severe_bonus, VALUE TO VERIFY)
+qol_max_staffing_factor = 3			# cap when scaling an under-staffed food RGO up to its max workers
+qol_growth_ratio = 1.25				# production / consumption that gives the max food growth bonus (NPop GROWTH_FROM_FOOD_SURPLUS_THRESHOLD)
+qol_hub_full_share = 0.1			# Food map mode: full (dark) blue when the province's surplus covers 10% of its market's food need
+qol_rgo_loss_share = 0.5			# a town/city loses the rural +100% max RGO size = half its RGO
+qol_rgo_critical_mult = 3			# full Critical RGO penalty at 3x the country's average RGO value per location			# food per month above the growth threshold that is shown as full blue in the Food map mode
+
+### Location scope ###########################################################
+
+# Province average development rounded up to the nearest 5 (used for building level caps)
+qol_dev_rounded = {
+	value = province.province_average_development
+	divide = 5
+	ceiling = yes
+	multiply = 5
+}
+
+# Vanilla rural_building_cap with the rounded province development
+qol_farming_village_cap = {
+	value = 1
+	add = { value = qol_dev_rounded multiply = 0.1 }
+	add = { value = max_rgo_workers multiply = 0.5 }
+	if = {
+		limit = { has_river = yes }
+		add = 1
+	}
+	floor = yes
+}
+
+# Vanilla irrigant_cap with the rounded province development
+qol_irrigation_cap = {
+	value = 2
+	add = { value = qol_dev_rounded multiply = 0.2 }
+	if = {
+		limit = { has_river = yes }
+		add = 2
+	}
+	if = {
+		limit = { has_owner = yes }
+		add = owner.modifier:irrigant_cap_level
+	}
+	floor = yes
+}
+
+# Food a location produces with full staffing and irrigation (no rural buildings)
+qol_location_food_base = {
+	value = food_production
+	if = {
+		limit = {
+			raw_material ?= { is_food = yes }
+			rgo_workers > 0
+		}
+		multiply = {
+			value = max_rgo_workers
+			divide = rgo_workers
+			min = 1
+			max = qol_max_staffing_factor
+		}
+	}
+	if = {
+		limit = { qol_can_irrigate = yes }
+		multiply = {
+			value = qol_irrigation_cap
+			subtract = "location_building_level(building_type:irrigation_systems)"
+			min = 0
+			multiply = qol_irrigation_bonus
+			add = 1
+		}
+	}
+}
+
+# Extra multiplier from rural buildings that are not built yet (farming villages, windmill)
+qol_location_rural_factor = {
+	value = 1
+	if = {
+		limit = {
+			location_rank = location_rank:rural_settlement
+			qol_can_farming_village = yes
+		}
+		add = {
+			value = qol_farming_village_cap
+			subtract = "location_building_level(building_type:farming_village)"
+			min = 0
+			multiply = qol_farming_village_bonus
+		}
+	}
+	if = {
+		limit = {
+			location_rank = location_rank:rural_settlement
+			qol_can_windmill = yes
+			NOT = { has_building = building_type:windmill }
+		}
+		multiply = { value = qol_windmill_bonus add = 1 }
+	}
+}
+
+# Max food potential of the location: rural maxed as rural, towns counted as cities, cities as they are
+qol_location_food_potential = {
+	value = qol_location_food_base
+	multiply = qol_location_rural_factor
+	if = {
+		limit = { location_rank = location_rank:town }
+		multiply = qol_town_to_city_food
+	}
+}
+
+# What a rural location would lose by becoming a city: rural buildings, the rural food bonus and the city rank -20%
+qol_candidate_food_loss = {
+	value = 0
+	if = {
+		limit = { location_rank = location_rank:rural_settlement }
+		value = qol_location_food_potential
+		subtract = {
+			value = qol_location_food_base
+			multiply = {	# remove the rural bonus from the location's food modifier
+				value = 1
+				add = modifier:local_monthly_food_modifier
+				subtract = qol_rural_food_bonus
+				min = 0
+				divide = {
+					value = 1
+					add = modifier:local_monthly_food_modifier
+					min = 0.1
+				}
+			}
+			multiply = qol_city_food_penalty
+		}
+		min = 0
+	}
+}
+
+# Consumption from the pops living here (vanilla pop_food_consumption per 1,000), without modifiers.
+# (The built-in food_consumption value read as 0 in the first test.)
+qol_location_pop_food = {
+	value = 0
+	add = { value = num_pop_type:nobles multiply = 20 }
+	add = { value = num_pop_type:clergy multiply = 5 }
+	add = { value = num_pop_type:burghers multiply = 4 }
+	add = { value = num_pop_type:laborers multiply = 1 }
+	add = { value = num_pop_type:soldiers multiply = 5 }
+	add = { value = num_pop_type:peasants multiply = 1 }
+	add = { value = num_pop_type:slaves multiply = 1 }
+}
+
+# Consumption, with towns/cities topped up to a 40k city
+qol_location_food_need = {
+	value = qol_location_pop_food
+	if = {
+		limit = {
+			NOT = { location_rank = location_rank:rural_settlement }
+			population < qol_city_pop
+		}
+		add = {
+			value = qol_city_pop
+			subtract = population
+			multiply = qol_city_food_per_thousand
+		}
+	}
+}
+
+# Extra consumption if this location became a 40k city
+qol_candidate_extra_need = {
+	value = 0
+	if = {
+		limit = { location_rank = location_rank:rural_settlement }
+		value = qol_city_pop
+		multiply = qol_city_food_per_thousand
+		subtract = qol_location_pop_food
+		min = 0
+	}
+}
+
+### Province scope ###########################################################
+
+qol_province_food_potential = {
+	value = 0
+	every_location_in_province = {
+		add = qol_location_food_potential
+	}
+}
+
+# Current pop food consumption of the province (no 40k top-up)
+qol_province_pop_food = {
+	value = 0
+	every_location_in_province = {
+		add = qol_location_pop_food
+	}
+	min = 0.1
+}
+
+qol_province_food_need = {
+	value = 0
+	every_location_in_province = {
+		add = qol_location_food_need
+	}
+	min = 0.1
+}
+
+### Location scope: results ##################################################
+
+# Province production / consumption as it is (Food map mode)
+qol_food_ratio = {
+	value = province.qol_province_food_potential
+	divide = province.qol_province_food_need
+}
+
+qol_food_ratio_pct = {
+	value = qol_food_ratio
+	multiply = 100
+}
+
+# Food per month above the max-growth level (blue part of the Food map mode)
+qol_food_hub_surplus = {
+	value = province.qol_province_food_potential
+	subtract = {
+		value = province.qol_province_food_need
+		multiply = qol_growth_ratio
+	}
+}
+
+# Province production / consumption if this location became a 40k city
+qol_city_food_ratio = {
+	value = province.qol_province_food_potential
+	subtract = qol_candidate_food_loss
+	divide = {
+		value = province.qol_province_food_need
+		add = qol_candidate_extra_need
+	}
+}
+
+qol_city_food_ratio_pct = {
+	value = qol_city_food_ratio
+	multiply = 100
+}
+
+# 0 at 100% (province can only just feed itself), 1 at the max growth ratio
+qol_city_food_score = {
+	value = qol_city_food_ratio
+	subtract = 1
+	divide = { value = qol_growth_ratio subtract = 1 }
+	min = 0
+	max = 1
+}
+
+### Critical RGO (location scope) ###########################################
+# RGO value with full staffing and the output boosts available up to about 1700 (qol_rgo_values.txt)
+qol_rgo_value_1700 = {
+	value = raw_material_output
+	if = {
+		limit = { rgo_workers > 0 }
+		multiply = {
+			value = max_rgo_workers
+			divide = rgo_workers
+			min = 1
+			max = qol_max_staffing_factor
+		}
+	}
+	multiply = qol_rgo_boost_factor
+	multiply = qol_rgo_price
+	min = 0
+}
+
+# RGO value lost if this rural location became a town/city
+qol_rgo_loss = {
+	value = 0
+	if = {
+		limit = { location_rank = location_rank:rural_settlement }
+		value = qol_rgo_value_1700
+		multiply = qol_rgo_loss_share
+	}
+}
+
+# 0-1: loss compared with 3x the average RGO value of the owner's (or your) locations
+qol_rgo_critical = {
+	value = 0
+	if = {
+		limit = { owner ?= { has_variable = qol_rgo_avg } }
+		value = qol_rgo_loss
+		divide = { value = owner.var:qol_rgo_avg multiply = qol_rgo_critical_mult min = 0.01 }
+	}
+	else_if = {
+		limit = {
+			exists = scope:player
+			scope:player = { has_variable = qol_rgo_avg }
+		}
+		value = qol_rgo_loss
+		divide = { value = scope:player.var:qol_rgo_avg multiply = qol_rgo_critical_mult min = 0.01 }
+	}
+	min = 0
+	max = 1
+}
+
+qol_rgo_critical_pct = {
+	value = qol_rgo_critical
+	multiply = 100
+}
+
+# Country scope: average RGO value per owned location
+qol_country_rgo_avg = {
+	value = 0
+	every_owned_location = {
+		add = qol_rgo_value_1700
+	}
+	divide = { value = num_locations min = 1 }
+}
+
+# City suitability 0-100 = (everything else) - Critical RGO
+qol_suitability_score = {
+	value = 0
+	if = {
+		limit = { is_coastal = yes }
+		add = { value = qol_city_food_score multiply = 40 }
+		add = { value = proximity divide = 100 min = 0 max = 1 multiply = 25 }
+		add = { value = market_access min = 0 max = 1 multiply = 15 }
+		add = { value = modifier:harbor_suitability min = 0 max = 1 multiply = 15 }
+		if = {
+			limit = { is_market_center = yes }
+			add = 5
+		}
+	}
+	else = {
+		add = { value = qol_city_food_score multiply = 50 }
+		add = { value = proximity divide = 100 min = 0 max = 1 multiply = 30 }
+		add = { value = market_access min = 0 max = 1 multiply = 20 }
+	}
+	subtract = { value = qol_rgo_critical multiply = 100 }
+	min = 0
+}
+
+# Same score as if the province's food were at the max growth level (tooltip only)
+qol_suitability_score_no_food = {
+	value = qol_suitability_score
+	add = { value = qol_rgo_critical multiply = 100 }
+	if = {
+		limit = { is_coastal = yes }
+		add = { value = 1 subtract = qol_city_food_score multiply = 40 }
+	}
+	else = {
+		add = { value = 1 subtract = qol_city_food_score multiply = 50 }
+	}
+	subtract = { value = qol_rgo_critical multiply = 100 }
+	min = 0
+}
+
+# Colour factor: score relative to the best location of the player's country
+qol_suitability_factor = {
+	value = qol_suitability_score
+	if = {
+		limit = { exists = scope:player scope:player = { has_variable = qol_suitability_max } }
+		divide = { value = scope:player.var:qol_suitability_max min = 1 }
+	}
+	else = {
+		divide = 100
+	}
+	min = 0
+	max = 1
+}
+
+# Tooltip numbers (location scope, province values)
+qol_food_current = {
+	value = province.province_monthly_food_production
+}
+qol_food_potential_total = {
+	value = province.qol_province_food_potential
+}
+qol_food_need_total = {
+	value = province.qol_province_food_need
+}
+
+### Food map mode: the province as it is NOW (location scope) ##############
+# Net = what vanilla shows on the map (production minus consumption, per month)
+qol_food_now_net = {
+	value = province.province_monthly_food_production
+}
+qol_food_now_need = {
+	value = province.qol_province_pop_food
+}
+# production / consumption now: below 1 = deficit, 1.25 = max food growth
+qol_food_now_ratio = {
+	value = qol_food_now_net
+	add = qol_food_now_need
+	divide = qol_food_now_need
+}
+qol_food_now_ratio_pct = {
+	value = qol_food_now_ratio
+	multiply = 100
+}
+# food per month above the max-growth level (blue part)
+qol_food_now_hub_surplus = {
+	value = qol_food_now_need
+	multiply = { value = qol_growth_ratio subtract = 1 }
+	multiply = -1
+	add = qol_food_now_net
+}
+
+# Share of the market's food need that this province's surplus covers (blue part).
+# Market need estimated as market population x this province's food per pop.
+qol_food_now_market_share = {
+	value = 0
+	if = {
+		limit = { exists = market }
+		value = qol_food_now_hub_surplus
+		divide = {
+			value = market.market_population
+			multiply = qol_food_now_need
+			divide = { value = province.population min = 0.1 }
+			min = 0.1
+		}
+	}
+	min = 0
+}
+qol_food_now_market_share_pct = {
+	value = qol_food_now_market_share
+	multiply = 100
+}

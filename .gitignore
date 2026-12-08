@@ -1,0 +1,3 @@
+# Standing prior versions of edited files
+*.bak
+__pycache__/
