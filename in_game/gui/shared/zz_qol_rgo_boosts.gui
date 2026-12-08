@@ -1,0 +1,80 @@
+# baggers-qol: RGO boost tooltip
+# Copy of vanilla's SpecificGoodsMarket_tooltip (gui/shared/market_tooltips.gui).
+# The only change is the qol_rgo_boosts block. For raw materials, it lists which
+# goods get the "Local Access to Raw Materials" bonus. The text comes from
+# localization/english/qol_rgo_boosts_l_english.yml, which tools/gen_rgo_boosts.py generates.
+# This tooltip shows when hovering the RGO in the location window and goods on a market.
+# The file name starts with zz_ so that it loads after vanilla's market_tooltips.gui.
+# If a game patch changes the vanilla template, copy it again and re-add the qol block.
+
+template SpecificGoodsMarket_tooltip {
+	ContextualTooltipType = {
+
+		blockoverride "title_icon" {
+			button = {
+				using = tooltip_title_icon_size
+				texture = "[GetGoodsIcon(Goods.Self)]"
+				tooltipwidget = {
+					using = Goods_tooltip
+				}
+				action_tooltip = {
+					click_type = left
+					click_mode = single
+					title = "OPEN_GOOD_PANEL"
+					on_action = "[ShowGoods(Goods.Self)]"
+				}
+			}
+		}
+
+		blockoverride "title_text" {
+			text = "[Goods.GetNameWithNoTooltip]"
+		}
+
+		blockoverride "concept_link" {
+			text = [goods|E]
+		}
+
+		blockoverride "title_button" {
+			custom_map_mode_button = {
+				datacontext = "[GetMapMode('reactive_trade_good')]"
+
+				blockoverride "on_action" {
+					on_action = "[ShowGoodsReactive(Goods.Self)]"
+				}
+
+				blockoverride "icon" {
+					texture = "[GetGoodsIcon(Goods.Self)]"
+				}
+			}
+		}
+
+		blockoverride "tooltip_content" {
+			using = goods_details
+			datacontext = "[Market.GetMarketEntry(Goods.Self)]"
+
+			using = SpecificGoodsFromMarketContent
+			blockoverride "data_from" {
+				datacontext = "[Market]"
+			}
+
+			# qol: start
+			block "qol_rgo_boosts" {
+				TooltipTextBlock = {
+					visible = "[Goods.IsRawMaterial]"
+					blockoverride "text" {
+						text = "[Localize(Concatenate('qol_rgo_boosts_', Goods.GetKey))]"
+					}
+				}
+			}
+			# qol: end
+
+			block "good_details_extra_info" {}
+
+			block "good_details_flavor_text" {
+				TooltipFlavorTextBlock = {
+					textcontext = "[Goods.GetFlavorText]"
+				}
+			}
+		}
+	}
+}

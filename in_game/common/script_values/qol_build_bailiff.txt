@@ -1,0 +1,68 @@
+# baggers-qol: values for the Bailiff build-placement map mode (location scope).
+# A Bailiff gives flat +20% max control, so it pays off most where the RGO is worth the most.
+# Value = 75% today's fully staffed RGO value + 25% future potential (generic boosters to ~1700).
+# Per-goods tables (price, future factor) are generated: qol_build_goods_values.txt.
+
+# Full green at this weighted value (gold per month, approx). Calibrate in game via the tooltip.
+qol_build_bailiff_full_value = 10
+
+# 1 = use the location's market price, 0 = vanilla default price only.
+qol_build_use_market_price = 1
+
+# Monthly RGO output if fully staffed (staffing factor capped at 3x, as in the suitability mode).
+qol_build_rgo_output_full = {
+	value = 0
+	if = {
+		limit = { rgo_workers > 0 }
+		value = raw_material_output
+		multiply = {
+			value = max_rgo_workers
+			divide = rgo_workers
+			min = 1
+			max = 3
+		}
+	}
+}
+
+# Price of the location's raw material.
+qol_build_rgo_price = {
+	value = qol_build_goods_price
+	if = {
+		limit = {
+			qol_build_use_market_price > 0
+			relative_raw_material_price > 0
+		}
+		multiply = {
+			value = relative_raw_material_price
+			min = 0.25
+			max = 4
+		}
+	}
+}
+
+qol_build_rgo_value_today = {
+	value = qol_build_rgo_output_full
+	multiply = qol_build_rgo_price
+}
+
+qol_build_rgo_value_future = {
+	value = qol_build_rgo_value_today
+	multiply = qol_build_goods_future
+}
+
+qol_build_bailiff_value = {
+	value = qol_build_rgo_value_today
+	multiply = 0.75
+	add = {
+		value = qol_build_rgo_value_future
+		multiply = 0.25
+	}
+}
+
+# 0..1 colour factor
+qol_build_bailiff_factor = {
+	value = qol_build_bailiff_value
+	divide = qol_build_bailiff_full_value
+	min = 0
+	max = 1
+}

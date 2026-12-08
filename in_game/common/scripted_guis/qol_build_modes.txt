@@ -1,0 +1,52 @@
+# baggers-qol: used by gui/qol_build_modes.gui to tell which building the build mode is placing.
+qol_build_is_bailiff = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = {
+		scope:qol_building_type = building_type:bailiff
+	}
+}
+
+qol_build_is_fort = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = {
+		OR = {
+			scope:qol_building_type = building_type:stockade
+			scope:qol_building_type = building_type:castle
+			scope:qol_building_type = building_type:bastion
+			scope:qol_building_type = building_type:star_fort
+			scope:qol_building_type = building_type:fortress
+		}
+	}
+}
+
+# Profitability mode (qol_build_profit_select is generated in qol_build_profit.txt).
+# ready = the player's remembered building (and best profit) matches the building being placed.
+qol_build_profit_ready = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = {
+		has_variable = qol_bp_building
+		var:qol_bp_building = scope:qol_building_type
+	}
+}
+
+qol_build_profit_clear = {
+	scope = country
+	effect = {
+		remove_variable = qol_bp_building
+	}
+}
+
+qol_build_is_mason = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = { scope:qol_building_type = building_type:mason }
+}
+
+qol_build_is_lumber_mill = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = { scope:qol_building_type = building_type:lumber_mill }
+}

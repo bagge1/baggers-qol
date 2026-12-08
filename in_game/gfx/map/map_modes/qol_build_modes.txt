@@ -1,0 +1,495 @@
+# baggers-qol: build-placement map modes. Hidden; shown by gui/qol_build_modes.gui
+# while the build mode places the matching building.
+
+qol_build_bailiff = {
+	map_color = {
+		if = {
+			limit = { has_owner = no }
+			value = define:NMapColors|FILTEREDOUT_MAP_COLOR
+		}
+		else_if = {
+			limit = { has_building = building_type:bailiff }
+			value = define:NMapColors|FULLYBUILD_MAP_COLOR
+		}
+		else_if = {
+			limit = {
+				OR = {
+					NOT = { location_rank = location_rank:rural_settlement }
+					is_overseas_for_owner = yes
+				}
+			}
+			value = define:NMapColors|FILTEREDOUT_MAP_COLOR
+		}
+		else_if = {
+			limit = { qol_build_bailiff_factor < 0.5 }
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_MID
+				factor = {
+					value = qol_build_bailiff_factor
+					multiply = 2
+				}
+			}
+		}
+		else = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_MID
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = {
+					value = qol_build_bailiff_factor
+					subtract = 0.5
+					multiply = 2
+				}
+			}
+		}
+	}
+	tooltip_key = {
+		if = {
+			limit = { has_owner = no }
+			value = QOL_BUILD_NO_OWNER_TT
+		}
+		else_if = {
+			limit = { has_building = building_type:bailiff }
+			value = QOL_BUILD_BAILIFF_HAS_TT
+		}
+		else_if = {
+			limit = {
+				OR = {
+					NOT = { location_rank = location_rank:rural_settlement }
+					is_overseas_for_owner = yes
+				}
+			}
+			value = QOL_BUILD_BAILIFF_CANT_TT
+		}
+		else = {
+			value = QOL_BUILD_BAILIFF_TT
+		}
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_BAILIFF_HIGH"
+		color = define:NMapColors|MAP_COLOR_HIGH
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_BAILIFF_MID"
+		color = define:NMapColors|MAP_COLOR_MID
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_BAILIFF_LOW"
+		color = define:NMapColors|MAP_COLOR_LOW
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_BAILIFF_HAS"
+		color = define:NMapColors|FULLYBUILD_MAP_COLOR
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_CANT"
+		color = define:NMapColors|FILTEREDOUT_MAP_COLOR
+	}
+
+	small_map_names = small_lateralview
+	medium_map_names = small_lateralview
+	large_map_names = small_lateralview
+	update_once_per_tick_maximum = no
+
+	small_tooltip_context = location
+	medium_tooltip_context = location
+	large_tooltip_context = location
+
+	fill_in_impassable = no
+	allow_allocate_hotkey = no
+	flatmap_behaviour = Always
+	use_fow = no
+
+	category = hidden
+
+	map_markers = {
+		all = no
+		production_efficiency_marker = yes
+	}
+
+	# Same values as vanilla data map modes (@data_* in map_modes.txt), written out.
+	gradient_parameters = {
+		zoom_step = 2
+		gradient_alpha_inside = 1
+		gradient_alpha_outside = 1
+		gradient_width = 0.875
+		gradient_color_mult = 0.9
+		edge_width = 0
+		edge_sharpness = 0
+		edge_alpha = 0
+		edge_color_mult = 0
+		before_lighting_blend = 0.5
+		after_lighting_blend = 0.5
+	}
+
+	color_refresh_counters = { Month }
+	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged }
+}
+
+# Fort placement: vanilla tactical colours (terrain / defender bonus) merged with the
+# fortification map mode's zone of control (stripes), tooltip and fort markers.
+qol_build_fort = {
+	color_mode = tactical
+	secondary_map_color = {
+		if = {
+			limit = {
+				topography = mountains
+				OR = {
+					winter_level = normal
+					winter_level = severe
+				}
+			}
+			value = rgb { 143 156 255 }	# same as vanilla tactical
+		}
+		else_if = {
+			limit = { in_zone_of_control = yes }
+			value = rgb { 60 200 80 }
+		}
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_FORT_ZOC"
+		color = rgb { 60 200 80 }
+	}
+
+	small_map_names = small_lateralview
+	medium_map_names = small_lateralview
+	large_map_names = small_lateralview
+	update_once_per_tick_maximum = no
+
+	small_tooltip_context = fort_zoc
+	medium_tooltip_context = fort_zoc
+	large_tooltip_context = fort_zoc
+
+	fill_in_impassable = no
+	allow_allocate_hotkey = no
+	flatmap_behaviour = Always
+	map_lines_mode = none
+	enable_rivers = yes
+	use_fow = no
+
+	category = hidden
+
+	map_markers = {
+		all = no
+		fort_marker = yes
+		port_marker = yes
+	}
+
+	# Same values as vanilla data map modes (@data_* in map_modes.txt), written out.
+	gradient_parameters = {
+		zoom_step = 2
+		gradient_alpha_inside = 1
+		gradient_alpha_outside = 1
+		gradient_width = 0.875
+		gradient_color_mult = 0.9
+		edge_width = 0
+		edge_sharpness = 0
+		edge_alpha = 0
+		edge_color_mult = 0
+		before_lighting_blend = 0.5
+		after_lighting_blend = 0.5
+	}
+
+	refresh_colors_on_selection_change = yes
+	color_refresh_counters = { Winter Fort DiplomaticAction LocationControllerChanged }
+	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged }
+}
+
+# Profitability: estimated profit per level of the building being placed, own locations only,
+# full green = best own location (scope:player.var:qol_bp_max). See qol_build_profit_values.txt.
+qol_build_profit = {
+	map_color = {
+		if = {
+			limit = {
+				OR = {
+					has_owner = no
+					NOT = { owner = scope:player }
+					qol_bp_rank_ok <= 0
+				}
+			}
+			value = define:NMapColors|FILTEREDOUT_MAP_COLOR
+		}
+		else_if = {
+			limit = { qol_bp_profit <= 0 }
+			value = define:NMapColors|MAP_COLOR_LOW
+		}
+		else = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_MID
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = {
+					value = qol_bp_profit
+					divide = {
+						value = scope:player.var:qol_bp_max
+						min = 0.001
+					}
+					min = 0
+					max = 1
+				}
+			}
+		}
+	}
+	tooltip_key = {
+		if = {
+			limit = {
+				OR = {
+					has_owner = no
+					NOT = { owner = scope:player }
+				}
+			}
+			value = QOL_BUILD_PROFIT_NOT_OWN_TT
+		}
+		else_if = {
+			limit = { qol_bp_rank_ok <= 0 }
+			value = QOL_BUILD_PROFIT_CANT_TT
+		}
+		else = {
+			value = QOL_BUILD_PROFIT_TT
+		}
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_PROFIT_HIGH"
+		color = define:NMapColors|MAP_COLOR_HIGH
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_PROFIT_MID"
+		color = define:NMapColors|MAP_COLOR_MID
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_PROFIT_LOW"
+		color = define:NMapColors|MAP_COLOR_LOW
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_PROFIT_OTHER"
+		color = define:NMapColors|FILTEREDOUT_MAP_COLOR
+	}
+
+	small_map_names = small_lateralview
+	medium_map_names = small_lateralview
+	large_map_names = small_lateralview
+	update_once_per_tick_maximum = no
+
+	small_tooltip_context = location
+	medium_tooltip_context = location
+	large_tooltip_context = location
+
+	fill_in_impassable = no
+	allow_allocate_hotkey = no
+	flatmap_behaviour = Always
+	use_fow = no
+
+	category = hidden
+
+	map_markers = {
+		all = no
+		production_efficiency_marker = yes
+	}
+
+	# Same values as vanilla data map modes (@data_* in map_modes.txt), written out.
+	gradient_parameters = {
+		zoom_step = 2
+		gradient_alpha_inside = 1
+		gradient_alpha_outside = 1
+		gradient_width = 0.875
+		gradient_color_mult = 0.9
+		edge_width = 0
+		edge_sharpness = 0
+		edge_alpha = 0
+		edge_color_mult = 0
+		before_lighting_blend = 0.5
+		after_lighting_blend = 0.5
+	}
+
+	color_refresh_counters = { Month }
+	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged }
+}
+
+# masonry: own locations coloured by their market's target price vs the -33% goal.
+qol_build_masonry = {
+	map_color = {
+		if = {
+			limit = {
+				OR = {
+					has_owner = no
+					NOT = { owner = scope:player }
+				}
+			}
+			value = define:NMapColors|FILTEREDOUT_MAP_COLOR
+		}
+		else_if = {
+			limit = { qol_build_masonry_factor < 0.5 }
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_MID
+				factor = { value = qol_build_masonry_factor multiply = 2 }
+			}
+		}
+		else = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_MID
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = { value = qol_build_masonry_factor subtract = 0.5 multiply = 2 }
+			}
+		}
+	}
+	tooltip_key = {
+		if = {
+			limit = {
+				OR = {
+					has_owner = no
+					NOT = { owner = scope:player }
+				}
+			}
+			value = QOL_BUILD_PROFIT_NOT_OWN_TT
+		}
+		else = {
+			value = QOL_BUILD_MASONRY_TT
+		}
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_TARGET_REACHED"
+		color = define:NMapColors|MAP_COLOR_HIGH
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_TARGET_HALF"
+		color = define:NMapColors|MAP_COLOR_MID
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_TARGET_NONE"
+		color = define:NMapColors|MAP_COLOR_LOW
+	}
+
+	small_map_names = small_lateralview
+	medium_map_names = small_lateralview
+	large_map_names = small_lateralview
+	update_once_per_tick_maximum = no
+
+	small_tooltip_context = location
+	medium_tooltip_context = location
+	large_tooltip_context = location
+
+	fill_in_impassable = no
+	allow_allocate_hotkey = no
+	flatmap_behaviour = Always
+	use_fow = no
+
+	category = hidden
+
+	map_markers = {
+		all = no
+		market_marker = yes
+		production_efficiency_marker = yes
+	}
+
+	gradient_parameters = {
+		zoom_step = 2
+		gradient_alpha_inside = 1
+		gradient_alpha_outside = 1
+		gradient_width = 0.875
+		gradient_color_mult = 0.9
+		edge_width = 0
+		edge_sharpness = 0
+		edge_alpha = 0
+		edge_color_mult = 0
+		before_lighting_blend = 0.5
+		after_lighting_blend = 0.5
+	}
+
+	color_refresh_counters = { Month }
+	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged MarketReach }
+}
+
+# lumber: own locations coloured by their market's target price vs the -33% goal.
+qol_build_lumber = {
+	map_color = {
+		if = {
+			limit = {
+				OR = {
+					has_owner = no
+					NOT = { owner = scope:player }
+				}
+			}
+			value = define:NMapColors|FILTEREDOUT_MAP_COLOR
+		}
+		else_if = {
+			limit = { qol_build_lumber_factor < 0.5 }
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_MID
+				factor = { value = qol_build_lumber_factor multiply = 2 }
+			}
+		}
+		else = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_MID
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = { value = qol_build_lumber_factor subtract = 0.5 multiply = 2 }
+			}
+		}
+	}
+	tooltip_key = {
+		if = {
+			limit = {
+				OR = {
+					has_owner = no
+					NOT = { owner = scope:player }
+				}
+			}
+			value = QOL_BUILD_PROFIT_NOT_OWN_TT
+		}
+		else = {
+			value = QOL_BUILD_LUMBER_TT
+		}
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_TARGET_REACHED"
+		color = define:NMapColors|MAP_COLOR_HIGH
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_TARGET_HALF"
+		color = define:NMapColors|MAP_COLOR_MID
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_TARGET_NONE"
+		color = define:NMapColors|MAP_COLOR_LOW
+	}
+
+	small_map_names = small_lateralview
+	medium_map_names = small_lateralview
+	large_map_names = small_lateralview
+	update_once_per_tick_maximum = no
+
+	small_tooltip_context = location
+	medium_tooltip_context = location
+	large_tooltip_context = location
+
+	fill_in_impassable = no
+	allow_allocate_hotkey = no
+	flatmap_behaviour = Always
+	use_fow = no
+
+	category = hidden
+
+	map_markers = {
+		all = no
+		market_marker = yes
+		production_efficiency_marker = yes
+	}
+
+	gradient_parameters = {
+		zoom_step = 2
+		gradient_alpha_inside = 1
+		gradient_alpha_outside = 1
+		gradient_width = 0.875
+		gradient_color_mult = 0.9
+		edge_width = 0
+		edge_sharpness = 0
+		edge_alpha = 0
+		edge_color_mult = 0
+		before_lighting_blend = 0.5
+		after_lighting_blend = 0.5
+	}
+
+	color_refresh_counters = { Month }
+	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged MarketReach }
+}

@@ -1,0 +1,1 @@
+﻿gui/qol_build_modes.gui = qol_build_mapmode_switch

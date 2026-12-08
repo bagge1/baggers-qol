@@ -1,0 +1,27 @@
+# baggers-qol: Masonry / Lumber build modes. Colour = how close the market's TARGET price
+# (where the price converges to, not the current price) is to -33% of the default price.
+# ratio = target price / default price (masonry 1, lumber 1.5 in vanilla goods files).
+# factor 0 at ratio >= 1, full (1) at ratio <= 0.67.
+
+qol_build_masonry_ratio = {
+	value = "market.target_price(goods:masonry)"
+	divide = 1
+}
+qol_build_lumber_ratio = {
+	value = "market.target_price(goods:lumber)"
+	divide = 1.5
+}
+qol_build_masonry_factor = {
+	value = 1
+	subtract = qol_build_masonry_ratio
+	divide = 0.33
+	min = 0
+	max = 1
+}
+qol_build_lumber_factor = {
+	value = 1
+	subtract = qol_build_lumber_ratio
+	divide = 0.33
+	min = 0
+	max = 1
+}
