@@ -1,27 +1,153 @@
-# baggers-qol: Masonry / Lumber build modes. Colour = how close the market's TARGET price
-# (where the price converges to, not the current price) is to -33% of the default price.
-# ratio = target price / default price (masonry 1, lumber 1.5 in vanilla goods files).
-# factor 0 at ratio >= 1, full (1) at ratio <= 0.67.
+﻿# baggers-qol: Mason / Lumber Mill build modes (qol_build_masonry, qol_build_lumber). Location scope.
+#
+# delivery  = how much of one new building's output reaches the market:
+#             production method output (Mason 0.5 masonry, Lumber Mill 1 lumber per level)
+#             x (1 + building_efficiency + local and global goods output modifiers
+#             + potential Sawmill for lumber) x market_access of the location.
+# ratio     = the market's TARGET price / default price (masonry 1, lumber 1.5). The current price
+#             moves 5% of the gap to the target each month (NMarket MONTHLY_PRICE_CHANGE).
+# needed    = extra supply for the target to reach 0.67 x default (-33%). Near balance the target
+#             follows demand / supply (fitted on a 1589 save: target/default ~ D/S, flattening
+#             towards ~0.63 under heavy oversupply), so supply must grow by ratio / 0.67.
+#             needed = supply x (ratio / 0.67 - 1), supply at least 1.
+# buildings = needed / delivery here, rounded up: "about N more buildings like one here".
+# Colours and stripes: see gfx/map/map_modes/qol_build_modes.txt.
 
 qol_build_masonry_ratio = {
 	value = "market.target_price(goods:masonry)"
 	divide = 1
 }
+qol_build_masonry_supply = {
+	value = "market.goods_supply_in_market(goods:masonry)"
+}
+# All output bonuses counted, added together: production efficiency of the building,
+# local and (owner's) global masonry output modifiers.
+qol_build_masonry_bonus = {
+	value = "building_efficiency(building_type:mason)"
+	add = modifier:local_masonry_output_modifier
+	if = {
+		limit = { exists = owner }
+		add = owner.modifier:global_masonry_output_modifier
+	}
+}
+qol_build_masonry_eff = {
+	value = 1
+	add = qol_build_masonry_bonus
+	min = 0
+}
+qol_build_masonry_access = {
+	value = market_access
+}
+qol_build_masonry_delivery = {
+	value = 0.5
+	multiply = qol_build_masonry_eff
+	multiply = market_access
+}
+qol_build_masonry_needed = {
+	value = qol_build_masonry_ratio
+	divide = 0.67
+	subtract = 1
+	multiply = {
+		value = qol_build_masonry_supply
+		min = 1
+	}
+	min = 0
+}
+qol_build_masonry_buildings = {
+	value = qol_build_masonry_needed
+	divide = {
+		value = qol_build_masonry_delivery
+		min = 0.01
+	}
+	ceiling = yes
+}
+# delivery of this location / best own location (scope:player.var:qol_bml_max), 0..1
+qol_build_masonry_factor = {
+	value = qol_build_masonry_delivery
+	divide = {
+		value = scope:player.var:qol_bml_max
+		min = 0.001
+	}
+	min = 0
+	max = 1
+}
+
 qol_build_lumber_ratio = {
 	value = "market.target_price(goods:lumber)"
 	divide = 1.5
 }
-qol_build_masonry_factor = {
-	value = 1
-	subtract = qol_build_masonry_ratio
-	divide = 0.33
-	min = 0
-	max = 1
+qol_build_lumber_supply = {
+	value = "market.goods_supply_in_market(goods:lumber)"
 }
-qol_build_lumber_factor = {
+# Sawmill (vanilla rural_buildings.txt): rural settlements with woods/forest/farmland/jungle or
+# lumber RGO, local_lumber_output_modifier +0.2. Counted as built wherever one can be built (August
+# 2026-12-08); when it is built its +0.2 is already in modifier:local_lumber_output_modifier.
+qol_build_lumber_sawmill = {
+	value = 0
+	if = {
+		limit = {
+			location_rank = location_rank:rural_settlement
+			OR = {
+				vegetation = woods
+				vegetation = forest
+				vegetation = farmland
+				vegetation = jungle
+				raw_material = goods:lumber
+			}
+			NOT = { has_building = building_type:sawmill }
+		}
+		value = 0.2
+	}
+}
+# All output bonuses counted, added together: production efficiency of the building,
+# local and (owner's) global lumber output modifiers, potential Sawmill.
+qol_build_lumber_bonus = {
+	value = "building_efficiency(building_type:lumber_mill)"
+	add = modifier:local_lumber_output_modifier
+	if = {
+		limit = { exists = owner }
+		add = owner.modifier:global_lumber_output_modifier
+	}
+	add = qol_build_lumber_sawmill
+}
+qol_build_lumber_eff = {
 	value = 1
-	subtract = qol_build_lumber_ratio
-	divide = 0.33
+	add = qol_build_lumber_bonus
+	min = 0
+}
+qol_build_lumber_access = {
+	value = market_access
+}
+qol_build_lumber_delivery = {
+	value = 1
+	multiply = qol_build_lumber_eff
+	multiply = market_access
+}
+qol_build_lumber_needed = {
+	value = qol_build_lumber_ratio
+	divide = 0.67
+	subtract = 1
+	multiply = {
+		value = qol_build_lumber_supply
+		min = 1
+	}
+	min = 0
+}
+qol_build_lumber_buildings = {
+	value = qol_build_lumber_needed
+	divide = {
+		value = qol_build_lumber_delivery
+		min = 0.01
+	}
+	ceiling = yes
+}
+# delivery of this location / best own location (scope:player.var:qol_bml_max), 0..1
+qol_build_lumber_factor = {
+	value = qol_build_lumber_delivery
+	divide = {
+		value = scope:player.var:qol_bml_max
+		min = 0.001
+	}
 	min = 0
 	max = 1
 }

@@ -1,4 +1,4 @@
-# baggers-qol: where a governor building could go right now (mirrors vanilla
+﻿# baggers-qol: where a governor building could go right now (mirrors vanilla
 # local_governor / naval_governor location_potential + city rank). Used by the
 # qol_build_*_governor map modes. Location scope.
 

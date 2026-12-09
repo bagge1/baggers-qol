@@ -1,0 +1,39 @@
+﻿# baggers-qol: which regional governor line the region tooltip shows (gui/shared/zz_qol_region_tooltip.gui).
+# Root = region, scope:qol_country = the player. Same rules as qol_update_regional_governors.
+
+qol_region_gov_capital = {
+	scope = region
+	saved_scopes = { qol_country }
+	is_shown = {
+		this = scope:qol_country.capital.region
+	}
+}
+
+qol_region_gov_small = {
+	scope = region
+	saved_scopes = { qol_country }
+	is_shown = {
+		NOT = { this = scope:qol_country.capital.region }
+		qol_region_total_locations < qol_governor_min_region_locations
+	}
+}
+
+qol_region_gov_done = {
+	scope = region
+	saved_scopes = { qol_country }
+	is_shown = {
+		NOT = { this = scope:qol_country.capital.region }
+		qol_region_total_locations >= qol_governor_min_region_locations
+		qol_region_owned_share >= qol_region_required_share
+	}
+}
+
+qol_region_gov_todo = {
+	scope = region
+	saved_scopes = { qol_country }
+	is_shown = {
+		NOT = { this = scope:qol_country.capital.region }
+		qol_region_total_locations >= qol_governor_min_region_locations
+		qol_region_owned_share < qol_region_required_share
+	}
+}

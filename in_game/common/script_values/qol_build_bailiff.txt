@@ -1,27 +1,69 @@
-# baggers-qol: values for the Bailiff build-placement map mode (location scope).
+﻿# baggers-qol: values for the Bailiff build-placement map mode (location scope).
 # A Bailiff gives flat +20% max control, so it pays off most where the RGO is worth the most.
 # Value = 75% today's fully staffed RGO value + 25% future potential (generic boosters to ~1700).
 # Per-goods tables (price, future factor) are generated: qol_build_goods_values.txt.
 
-# Full green at this weighted value (gold per month, approx). Calibrate in game via the tooltip.
-qol_build_bailiff_full_value = 10
+# Full green at this weighted value (RGO output x default price per month).
+# Calibrated 2026-12-08 on the 1589 save (all markets, output per RGO location x price): median
+# location ~11, wool ~21, iron ~64, gold ~79, silver ~85 (p90 gold/silver 145-195). The old guess 10
+# made the median location full green. 80 = a good gold/silver mine is green, cheap food is red.
+qol_build_bailiff_full_value = 80
 
-# 1 = use the location's market price, 0 = vanilla default price only.
-qol_build_use_market_price = 1
+# 1 = scale by relative_raw_material_price, 0 = vanilla default price only (fixed world-wide scale).
+# 0 since 2026-12-08, August's ruling: "Skit i marknadens pris, RGO base värde" (base price only).
+# Also: what relative_raw_material_price measures is unknown (vanilla only sorts by it),
+# and multiplying it onto the default price could count the price twice.
+qol_build_use_market_price = 0
 
-# Monthly RGO output if fully staffed (staffing factor capped at 3x, as in the suitability mode).
-qol_build_rgo_output_full = {
-	value = 0
+# Monthly RGO output under the SAME assumptions everywhere (August 2026-12-08): the location has
+# 30k pops and its development rounded up to the nearest 5, and the RGO is fully staffed. So a
+# low-pop location with a great RGO is not penalised.
+# Vanilla RGO size (main_menu/common/static_modifiers/location.txt): local_max_rgo_size base 2
+# + 0.1 per development + 0.025 per pop (thousands) + other modifiers. We swap the location's own
+# development and population for the standard ones and keep the rest:
+#   standard workers = max_rgo_workers + 0.1 x (dev rounded - dev) + 0.025 x (30 - population)
+# Output per worker = raw_material_output / rgo_workers (includes all output modifiers); with no
+# workers yet, 1.4 x (1 + local + global raw material output) (median of the 1589 save: ~11 output
+# per RGO location with ~8 workers).
+qol_build_dev_rounded = {
+	value = development
+	divide = 5
+	ceiling = yes
+	multiply = 5
+}
+qol_build_rgo_workers_std = {
+	value = max_rgo_workers
+	add = {
+		value = qol_build_dev_rounded
+		subtract = development
+		multiply = 0.1
+	}
+	add = {
+		value = 30
+		subtract = population
+		multiply = 0.025
+	}
+	min = 1
+}
+qol_build_rgo_output_per_worker = {
 	if = {
 		limit = { rgo_workers > 0 }
 		value = raw_material_output
-		multiply = {
-			value = max_rgo_workers
-			divide = rgo_workers
-			min = 1
-			max = 3
-		}
+		divide = rgo_workers
 	}
+	else = {
+		value = 1
+		add = modifier:local_raw_material_output
+		if = {
+			limit = { exists = owner }
+			add = owner.modifier:global_raw_material_output
+		}
+		multiply = 1.4
+	}
+}
+qol_build_rgo_output_full = {
+	value = qol_build_rgo_output_per_worker
+	multiply = qol_build_rgo_workers_std
 }
 
 # Price of the location's raw material.

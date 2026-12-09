@@ -2,14 +2,18 @@
 
 Shows how good each location is as a governor seat (Local Governor / Naval Governor,
 `local_proximity_source = 80`). Part 1: a **static** score from terrain, rivers, sea and
-raw materials, generated once. Part 2 (live tax base around the seat) is not designed yet.
-Only new files, no vanilla overrides; **no save impact** (no variables, modifiers or effects).
+raw materials, generated once. Part 2 (live, `script_values/qol_governor_live.txt`, changed 2026-12-09): static score x seat factor x
+square root (since 2026-12-09, Newton's method in `qol_governor_area_gap_sqrt`) of the sum over own locations in the seat's area of tax base x max(0, 50 - proximity)/50 (`qol_governor_gap_threshold` = 50 since 2026-12-09, was 80), where seat factor =
+max(0, 80 - proximity at the seat)/80 and 80 = the governor's own proximity (`qol_governor_source`,
+vanilla `local_proximity_source = 80`). A seat that already has 80+ proximity (near the capital or an
+existing governor, high control) scores 0, and locations in the area with 50+ proximity no longer count as lacking. Divided by the country's best (country var `qol_governor_max`, humans monthly + game start
++ when the Build panel opens a Local / Naval Governor (`qol_governor_refresh_max`), `qol_update_governor_max`), so exactly one location shows 100%. In the Local / Naval Governor build modes 100% is instead the best location where that governor can be built now (`qol_governor_max_local` / `_naval`, `qol_governor_live_local` / `_naval`, 2026-12-09). Tooltip percentage green above 80%. Only own locations are coloured. Map modes refresh on `Month` only (performance, 2026-12-09).
+Only new files, no vanilla overrides; save impact: one country variable (harmless if removed).
 
 | File | What |
 |---|---|
 | `in_game/gfx/map/map_modes/qol_governor_map.txt` | `qol_governor` (economy map mode) + hidden `qol_build_local_governor` / `qol_build_naval_governor` |
-| `in_game/gui/qol_governor_map.gui` | invisible widget: build mode placing a Local/Naval Governor -> `PushMapModeOverride` |
-| `in_game/gui/scripted_widgets/qol_governor_map.txt` | registers the widget |
+| `in_game/gui/zz_qol_build_location_panel.gui` | build panel hook (see BUILD_MODES.md) switches to the hidden modes while placing a Local/Naval Governor. The old scripted-widget hook (`PushMapModeOverride`) is parked in `docs/old_governor_hook_2026-12-08/` |
 | `in_game/common/scripted_guis/qol_governor_map.txt` | which building the build mode is placing |
 | `in_game/common/scripted_triggers/qol_governor_map.txt` | can a Local / Naval Governor go here now (mirrors vanilla location_potential + city rank) |
 | `in_game/common/script_values/qol_governor_score.txt` | GENERATED score 0..1 per location |
@@ -52,6 +56,7 @@ cost: parsing one 1.6 MB file.
   Rivers both along and across a border count; the game may only count one of them.
 - Destination vs origin terrain (see above).
 - Lakes always 100 % maritime presence, deep ocean treated like other sea.
+- Tooltip: `qol_governor_live` / `qol_governor_area_gap` need `scope:player`; the map passes it, the tooltip text must pass it via `GuiScope...AddScope('player', GetPlayer.MakeScope)` (showed 0 % without it, fixed 2026-12-09).
 - `ScriptValue('qol_governor_score')` in the map tooltip and `|%0` formatting.
 - The build-mode override beating the engine's build map mode (same as Bailiff).
 - Map mode icon picked up by name from `icons/map_modes/qol_governor.dds`.

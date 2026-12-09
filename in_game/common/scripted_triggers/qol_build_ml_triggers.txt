@@ -1,0 +1,48 @@
+﻿# baggers-qol: triggers for the Mason / Lumber Mill build modes. Location scope.
+# _can     = the building may stand here at all (Lumber Mill: vanilla location_potential).
+# _maxed   = already at the level cap (vanilla max_levels: guild_max_level / rural_building_cap).
+# _reached = the market's target price is at -33% of default or lower.
+# _close   = more than halfway from default to -33% (target <= 83.5% of default).
+# _open    = own colourable location: can, not maxed, market not reached.
+
+qol_build_masonry_can = {
+	always = yes
+}
+qol_build_masonry_maxed = {
+	"location_building_level(building_type:mason)" >= guild_max_level
+}
+qol_build_masonry_reached = {
+	qol_build_masonry_ratio <= 0.67
+}
+qol_build_masonry_close = {
+	qol_build_masonry_ratio <= 0.835
+}
+qol_build_masonry_open = {
+	qol_build_masonry_can = yes
+	qol_build_masonry_maxed = no
+	qol_build_masonry_reached = no
+}
+
+qol_build_lumber_can = {
+	OR = {
+		vegetation = woods
+		vegetation = forest
+		vegetation = farmland
+		vegetation = jungle
+	}
+	NOT = { raw_material = goods:lumber }
+}
+qol_build_lumber_maxed = {
+	"location_building_level(building_type:lumber_mill)" >= rural_building_cap
+}
+qol_build_lumber_reached = {
+	qol_build_lumber_ratio <= 0.67
+}
+qol_build_lumber_close = {
+	qol_build_lumber_ratio <= 0.835
+}
+qol_build_lumber_open = {
+	qol_build_lumber_can = yes
+	qol_build_lumber_maxed = no
+	qol_build_lumber_reached = no
+}

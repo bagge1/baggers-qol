@@ -1,4 +1,4 @@
-# baggers-qol: RGO boost tooltip
+﻿# baggers-qol: RGO boost tooltip
 # Copy of vanilla's SpecificGoodsMarket_tooltip (gui/shared/market_tooltips.gui).
 # The only change is the qol_rgo_boosts block. For raw materials, it lists which
 # goods get the "Local Access to Raw Materials" bonus. The text comes from

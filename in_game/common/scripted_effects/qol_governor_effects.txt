@@ -19,3 +19,47 @@ qol_update_regional_governors = {
 		}
 	}
 }
+
+
+# Scope: country (humans, monthly). Best live Governor Placement value among the country's
+# own locations that can still get a governor, so the map modes can show it as 100%.
+qol_update_governor_max = {
+	save_temporary_scope_as = player
+	set_variable = { name = qol_governor_max value = 0.001 }
+	ordered_owned_location = {
+		limit = {
+			is_capital = no
+			has_proximity_source_building = no
+		}
+		order_by = qol_governor_live_raw
+		max = 1
+		save_temporary_scope_as = qol_best_governor
+	}
+	if = {
+		limit = { exists = scope:qol_best_governor }
+		set_variable = { name = qol_governor_max value = { value = scope:qol_best_governor.qol_governor_live_raw min = 0.001 } }
+	}
+	# Build modes: best location where the governor can be built now (2026-12-09)
+	set_variable = { name = qol_governor_max_local value = 0.001 }
+	ordered_owned_location = {
+		limit = { qol_can_hold_local_governor = yes }
+		order_by = qol_governor_live_raw
+		max = 1
+		save_temporary_scope_as = qol_best_local_governor
+	}
+	if = {
+		limit = { exists = scope:qol_best_local_governor }
+		set_variable = { name = qol_governor_max_local value = { value = scope:qol_best_local_governor.qol_governor_live_raw min = 0.001 } }
+	}
+	set_variable = { name = qol_governor_max_naval value = 0.001 }
+	ordered_owned_location = {
+		limit = { qol_can_hold_naval_governor = yes }
+		order_by = qol_governor_live_raw
+		max = 1
+		save_temporary_scope_as = qol_best_naval_governor
+	}
+	if = {
+		limit = { exists = scope:qol_best_naval_governor }
+		set_variable = { name = qol_governor_max_naval value = { value = scope:qol_best_naval_governor.qol_governor_live_raw min = 0.001 } }
+	}
+}

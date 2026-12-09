@@ -1,0 +1,31 @@
+﻿# baggers-qol: Fort Placement map mode colour (location scope), 2026-12-09.
+# Defender bonus as in vanilla common/topography and common/vegetation ("defender = N"):
+# topography mountains 2, hills / plateau / wetlands / narrows 1; vegetation woods / forest / jungle 1.
+qol_build_fort_defender = {
+	value = 0
+	if = {
+		limit = { topography = mountains }
+		add = 2
+	}
+	else_if = {
+		limit = {
+			OR = {
+				topography = hills
+				topography = plateau
+				topography = wetlands
+				topography = narrows
+			}
+		}
+		add = 1
+	}
+	if = {
+		limit = {
+			OR = {
+				vegetation = woods
+				vegetation = forest
+				vegetation = jungle
+			}
+		}
+		add = 1
+	}
+}

@@ -1,0 +1,15 @@
+﻿# Baggers Quality of Life Pack: megalopolis population requirement (thousands) by game rule
+
+qol_megalopolis_pop_req = {
+	if = {
+		limit = { has_game_rule = qol_megalopolis_pop_400k }
+		value = 400
+	}
+	else_if = {
+		limit = { has_game_rule = qol_megalopolis_pop_300k }
+		value = 300
+	}
+	else = {
+		value = 200
+	}
+}

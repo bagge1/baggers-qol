@@ -1,0 +1,142 @@
+﻿# Baggers Quality of Life Pack: live part of the Governor Placement map modes. Location scope.
+# scope:player = the country looking at the map (map modes, tooltips via GuiScope) or the country
+# being updated (monthly effect).
+# Live value = static seat score (qol_governor_score) x seat factor x square root of the tax base in
+# the location's area that still lacks proximity. Proximity comes from the strongest source, and a governor is a
+# source of 80 (vanilla local_governor / naval_governor: local_proximity_source = 80), so:
+# - a seat that already has 80+ proximity gains nothing from a governor (seat factor 0),
+# - a location in the area with 50+ proximity counts 0 in the gap (qol_governor_gap_threshold, 2026-12-09).
+# The best location of the country is 100% (var qol_governor_max, monthly, humans).
+# Changed 2026-12-09 (feedback: governors suggested next to existing ones and at ~100 control).
+
+# Proximity a Local / Naval Governor gives its own location (vanilla building value, copied)
+qol_governor_source = 80
+
+# 0..1: how much a governor here would raise the seat's own proximity
+qol_governor_seat_factor = {
+	value = qol_governor_source
+	subtract = proximity
+	divide = qol_governor_source
+	min = 0
+	max = 1
+}
+
+# Proximity at which a location in the area no longer counts as lacking (2026-12-09, DECISIONS
+# punkt 7). A governor gives 80 only at its seat and less in the rest of the area, so a location
+# that already has 50+ (e.g. next to an existing governor) would gain little: it counts 0.
+qol_governor_gap_threshold = 50
+
+# Tax base in the location's area (own locations) times the proximity still missing there,
+# measured up to qol_governor_gap_threshold (was the governor's 80 until 2026-12-09)
+qol_governor_area_gap = {
+	value = 0
+	area ?= {
+		every_location_in_area = {
+			limit = {
+				owner ?= scope:player
+				proximity < qol_governor_gap_threshold
+			}
+			add = {
+				value = location_tax_base
+				multiply = {
+					value = qol_governor_gap_threshold
+					subtract = proximity
+					divide = qol_governor_gap_threshold
+					min = 0
+				}
+			}
+		}
+	}
+}
+
+# Square root of the area gap (2026-12-09, DECISIONS_2026-12-09.md entry 1): linear let rich core
+# areas drown out under-covered peripheral regions. No sqrt operator in script, so Newton's method:
+# start 1 + gap/40 (good for gaps 0..~5000), six steps y = (y + gap/y) / 2.
+qol_governor_area_gap_sqrt = {
+	save_temporary_value_as = { name = qol_gov_g value = qol_governor_area_gap }
+	save_temporary_value_as = {
+		name = qol_gov_y
+		value = { value = scope:qol_gov_g divide = 40 add = 1 }
+	}
+	save_temporary_value_as = {
+		name = qol_gov_y
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+	}
+	save_temporary_value_as = {
+		name = qol_gov_y
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+	}
+	save_temporary_value_as = {
+		name = qol_gov_y
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+	}
+	save_temporary_value_as = {
+		name = qol_gov_y
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+	}
+	save_temporary_value_as = {
+		name = qol_gov_y
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+	}
+	save_temporary_value_as = {
+		name = qol_gov_y
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+	}
+	value = scope:qol_gov_y
+	if = {
+		limit = { scope:qol_gov_g <= 0 }
+		value = 0
+	}
+}
+
+qol_governor_live_raw = {
+	value = qol_governor_score
+	multiply = qol_governor_seat_factor
+	multiply = qol_governor_area_gap_sqrt
+	min = 0
+}
+
+# 0..1, the best location in the country = 1
+qol_governor_live = {
+	value = qol_governor_live_raw
+	divide = {
+		value = 1
+		if = {
+			limit = { scope:player ?= { has_variable = qol_governor_max } }
+			value = scope:player.var:qol_governor_max
+		}
+		min = 0.001
+	}
+	min = 0
+	max = 1
+}
+
+# Build modes (2026-12-09, August: "Yes"): 100% = the best location where the player can build that
+# governor now (qol_can_hold_*_governor), var qol_governor_max_local / _naval, set with qol_governor_max.
+qol_governor_live_local = {
+	value = qol_governor_live_raw
+	divide = {
+		value = 1
+		if = {
+			limit = { scope:player ?= { has_variable = qol_governor_max_local } }
+			value = scope:player.var:qol_governor_max_local
+		}
+		min = 0.001
+	}
+	min = 0
+	max = 1
+}
+
+qol_governor_live_naval = {
+	value = qol_governor_live_raw
+	divide = {
+		value = 1
+		if = {
+			limit = { scope:player ?= { has_variable = qol_governor_max_naval } }
+			value = scope:player.var:qol_governor_max_naval
+		}
+		min = 0.001
+	}
+	min = 0
+	max = 1
+}

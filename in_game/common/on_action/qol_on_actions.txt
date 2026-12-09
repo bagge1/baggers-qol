@@ -1,4 +1,4 @@
-﻿# Quality of Life & UI Enhancements on_actions (appended to the vanilla ones, no override)
+﻿# Baggers Quality of Life Pack on_actions (appended to the vanilla ones, no override)
 
 on_game_started_after_lobby = {
 	on_actions = { qol_game_start }
@@ -12,11 +12,22 @@ yearly_country_pulse = {
 	on_actions = { qol_yearly_country }
 }
 
+# root = building. Humans only: a new building (often a governor) changes proximity, so the best
+# governor value (100%) is recomputed at once instead of at the next month (August 01:00).
+on_building_built = {
+	on_actions = { qol_building_built }
+}
+
 qol_game_start = {
 	effect = {
 		every_country = {
 			limit = { num_locations >= 5 }
 			qol_update_regional_governors = yes
+		}
+		every_country = {
+			limit = { is_human = yes }
+			qol_update_suitability_max = yes
+			qol_update_governor_max = yes
 		}
 	}
 }
@@ -29,6 +40,7 @@ qol_monthly_country = {
 			qol_update_regional_governors = yes
 			qol_auto_child_education = yes
 			qol_update_suitability_max = yes
+			qol_update_governor_max = yes
 		}
 	}
 }
@@ -43,5 +55,27 @@ qol_yearly_country = {
 			}
 			qol_update_regional_governors = yes
 		}
+		# AI that shrank below 5 locations: no regional governors (else the old count would stay)
+		else_if = {
+			limit = {
+				is_human = no
+				has_variable = qol_governor_slots
+			}
+			set_variable = { name = qol_governor_slots value = 0 }
+		}
 	}
 }
+
+# Any building, not only governors: the building type can't be read reliably from the building scope
+# here, and a human finishes a few buildings a month, so the check stays cheap.
+qol_building_built = {
+	effect = {
+		owner ?= {
+			if = {
+				limit = { is_human = yes }
+				qol_update_governor_max = yes
+			}
+		}
+	}
+}
+

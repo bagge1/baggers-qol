@@ -1,4 +1,4 @@
-﻿# Quality of Life & UI Enhancements: host settings (game setup screen)
+﻿# Baggers Quality of Life Pack: host settings (game setup screen)
 
 # Does a megalopolis need to be a market center?
 qol_megalopolis_market_center = {
@@ -24,6 +24,20 @@ qol_regional_governors = {
 		flag = flavour_rule
 	}
 	qol_regional_governors_90 = {
+		flag = flavour_rule
+	}
+}
+
+# Population requirement for megalopolis
+qol_megalopolis_pop_req = {
+	default = qol_megalopolis_pop_200k
+	qol_megalopolis_pop_200k = {
+		flag = flavour_rule
+	}
+	qol_megalopolis_pop_300k = {
+		flag = flavour_rule
+	}
+	qol_megalopolis_pop_400k = {
 		flag = flavour_rule
 	}
 }

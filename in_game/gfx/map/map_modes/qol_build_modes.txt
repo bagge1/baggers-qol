@@ -1,4 +1,4 @@
-# baggers-qol: build-placement map modes. Hidden; shown by gui/qol_build_modes.gui
+﻿# baggers-qol: build-placement map modes. Hidden; shown by gui/qol_build_modes.gui
 # while the build mode places the matching building.
 
 qol_build_bailiff = {
@@ -89,7 +89,6 @@ qol_build_bailiff = {
 	small_map_names = small_lateralview
 	medium_map_names = small_lateralview
 	large_map_names = small_lateralview
-	update_once_per_tick_maximum = no
 
 	small_tooltip_context = location
 	medium_tooltip_context = location
@@ -99,6 +98,7 @@ qol_build_bailiff = {
 	allow_allocate_hotkey = no
 	flatmap_behaviour = Always
 	use_fow = no
+	enable_rivers = yes
 
 	category = hidden
 
@@ -122,14 +122,43 @@ qol_build_bailiff = {
 		after_lighting_blend = 0.5
 	}
 
-	color_refresh_counters = { Month }
-	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged }
+	# Performance 2026-12-09: colours and names refresh once a month only (August: "Allt bör endast
+	# uppdateras monthly"). World-event counters (ProductionList, LocationOwnerChanged, MarketReach,
+	# DiplomaticAction, LocationControllerChanged, Fort, Winter) fired many times a day and recomputed
+	# the whole scripted map each time.
+	color_refresh_counters = { }
+	color_and_names_refresh_counters = { Month }
 }
 
 # Fort placement: vanilla tactical colours (terrain / defender bonus) merged with the
 # fortification map mode's zone of control (stripes), tooltip and fort markers.
 qol_build_fort = {
-	color_mode = tactical
+	# 2026-12-09: was color_mode = tactical (engine colours). Castle still showed vanilla "Build";
+	# suspected: the engine refuses SetMapMode for a mode with an engine color mode, so the colours
+	# are now scripted. Same scale as vanilla tactical: defender bonus = topography defender
+	# (mountains 2, hills / plateau / wetlands / narrows 1) + vegetation defender (woods / forest /
+	# jungle 1), coloured with the vanilla NMapColors TACTICAL_0..3 (red, yellow, green, light green).
+	map_color = {
+		if = {
+			limit = { NOT = { is_ownable = yes } }
+			value = define:NMapColors|FILTEREDOUT_MAP_COLOR
+		}
+		else_if = {
+			limit = { qol_build_fort_defender >= 3 }
+			value = define:NMapColors|TACTICAL_3_COLOR
+		}
+		else_if = {
+			limit = { qol_build_fort_defender >= 2 }
+			value = define:NMapColors|TACTICAL_2_COLOR
+		}
+		else_if = {
+			limit = { qol_build_fort_defender >= 1 }
+			value = define:NMapColors|TACTICAL_1_COLOR
+		}
+		else = {
+			value = define:NMapColors|TACTICAL_0_COLOR
+		}
+	}
 	secondary_map_color = {
 		if = {
 			limit = {
@@ -154,7 +183,6 @@ qol_build_fort = {
 	small_map_names = small_lateralview
 	medium_map_names = small_lateralview
 	large_map_names = small_lateralview
-	update_once_per_tick_maximum = no
 
 	small_tooltip_context = fort_zoc
 	medium_tooltip_context = fort_zoc
@@ -190,9 +218,13 @@ qol_build_fort = {
 		after_lighting_blend = 0.5
 	}
 
-	refresh_colors_on_selection_change = yes
-	color_refresh_counters = { Winter Fort DiplomaticAction LocationControllerChanged }
-	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged }
+	refresh_colors_on_selection_change = no
+	# Performance 2026-12-09: colours and names refresh once a month only (August: "Allt bör endast
+	# uppdateras monthly"). World-event counters (ProductionList, LocationOwnerChanged, MarketReach,
+	# DiplomaticAction, LocationControllerChanged, Fort, Winter) fired many times a day and recomputed
+	# the whole scripted map each time.
+	color_refresh_counters = { }
+	color_and_names_refresh_counters = { Month }
 }
 
 # Profitability: estimated profit per level of the building being placed, own locations only,
@@ -267,7 +299,6 @@ qol_build_profit = {
 	small_map_names = small_lateralview
 	medium_map_names = small_lateralview
 	large_map_names = small_lateralview
-	update_once_per_tick_maximum = no
 
 	small_tooltip_context = location
 	medium_tooltip_context = location
@@ -277,6 +308,7 @@ qol_build_profit = {
 	allow_allocate_hotkey = no
 	flatmap_behaviour = Always
 	use_fow = no
+	enable_rivers = yes
 
 	category = hidden
 
@@ -300,11 +332,19 @@ qol_build_profit = {
 		after_lighting_blend = 0.5
 	}
 
-	color_refresh_counters = { Month }
-	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged }
+	# Performance 2026-12-09: colours and names refresh once a month only (August: "Allt bör endast
+	# uppdateras monthly"). World-event counters (ProductionList, LocationOwnerChanged, MarketReach,
+	# DiplomaticAction, LocationControllerChanged, Fort, Winter) fired many times a day and recomputed
+	# the whole scripted map each time.
+	color_refresh_counters = { }
+	color_and_names_refresh_counters = { Month }
 }
 
-# masonry: own locations coloured by their market's target price vs the -33% goal.
+# Mason: own locations coloured by how much of one new building's output reaches the market
+# (qol_build_masonry_delivery), full green = best own location (scope:player.var:qol_bml_max).
+# Grey = own location whose market target price is already at -33%; blue = at the level cap;
+# dark = not own or can't be built. Stripes on all locations = market status:
+# green = target at -33% or lower, yellow = more than halfway there.
 qol_build_masonry = {
 	map_color = {
 		if = {
@@ -312,9 +352,23 @@ qol_build_masonry = {
 				OR = {
 					has_owner = no
 					NOT = { owner = scope:player }
+					qol_build_masonry_can = no
 				}
 			}
 			value = define:NMapColors|FILTEREDOUT_MAP_COLOR
+		}
+		else_if = {
+			limit = { qol_build_masonry_maxed = yes }
+			value = define:NMapColors|FULLYBUILD_MAP_COLOR
+		}
+		else_if = {
+			limit = { qol_build_masonry_reached = yes }
+			# toned down: same value scale, dark grey (0) -> light grey (best)
+			lerp = {
+				min_color = rgb { 95 95 95 }
+				max_color = rgb { 205 205 205 }
+				factor = qol_build_masonry_factor
+			}
 		}
 		else_if = {
 			limit = { qol_build_masonry_factor < 0.5 }
@@ -332,37 +386,110 @@ qol_build_masonry = {
 			}
 		}
 	}
-	tooltip_key = {
+	secondary_map_color = {
 		if = {
 			limit = {
-				OR = {
-					has_owner = no
-					NOT = { owner = scope:player }
+				exists = market
+				qol_build_masonry_reached = yes
+			}
+			value = rgb { 60 200 80 }
+		}
+		else_if = {
+			limit = {
+				exists = market
+				qol_build_masonry_close = yes
+			}
+			value = rgb { 235 205 50 }
+		}
+	}
+	tooltip_key = {
+		if = {
+			limit = { exists = market }
+			if = {
+				limit = {
+					OR = {
+						has_owner = no
+						NOT = { owner = scope:player }
+					}
+				}
+				if = {
+					limit = { qol_build_masonry_reached = yes }
+					value = QOL_BUILD_MASONRY_OTHER_REACHED_TT
+				}
+				else = {
+					value = QOL_BUILD_MASONRY_OTHER_TT
 				}
 			}
-			value = QOL_BUILD_PROFIT_NOT_OWN_TT
+			else_if = {
+				limit = { qol_build_masonry_can = no }
+				if = {
+					limit = { qol_build_masonry_reached = yes }
+					value = QOL_BUILD_MASONRY_CANT_REACHED_TT
+				}
+				else = {
+					value = QOL_BUILD_MASONRY_CANT_TT
+				}
+			}
+			else_if = {
+				limit = { qol_build_masonry_maxed = yes }
+				if = {
+					limit = { qol_build_masonry_reached = yes }
+					value = QOL_BUILD_MASONRY_MAXED_REACHED_TT
+				}
+				else = {
+					value = QOL_BUILD_MASONRY_MAXED_TT
+				}
+			}
+			else = {
+				if = {
+					limit = { qol_build_masonry_reached = yes }
+					value = QOL_BUILD_MASONRY_REACHED_TT
+				}
+				else = {
+					value = QOL_BUILD_MASONRY_TT
+				}
+			}
 		}
 		else = {
-			value = QOL_BUILD_MASONRY_TT
+			value = QOL_BUILD_NO_OWNER_TT
 		}
 	}
 	legend_key = {
-		desc = "LEGEND_QOL_BUILD_TARGET_REACHED"
+		desc = "LEGEND_QOL_BUILD_ML_HIGH"
 		color = define:NMapColors|MAP_COLOR_HIGH
 	}
 	legend_key = {
-		desc = "LEGEND_QOL_BUILD_TARGET_HALF"
+		desc = "LEGEND_QOL_BUILD_ML_MID"
 		color = define:NMapColors|MAP_COLOR_MID
 	}
 	legend_key = {
-		desc = "LEGEND_QOL_BUILD_TARGET_NONE"
+		desc = "LEGEND_QOL_BUILD_ML_LOW"
 		color = define:NMapColors|MAP_COLOR_LOW
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_ML_REACHED"
+		color = rgb { 205 205 205 }
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_ML_MAXED"
+		color = define:NMapColors|FULLYBUILD_MAP_COLOR
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_PROFIT_OTHER"
+		color = define:NMapColors|FILTEREDOUT_MAP_COLOR
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_ML_STRIPE_REACHED"
+		color = rgb { 60 200 80 }
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_ML_STRIPE_CLOSE"
+		color = rgb { 235 205 50 }
 	}
 
 	small_map_names = small_lateralview
 	medium_map_names = small_lateralview
 	large_map_names = small_lateralview
-	update_once_per_tick_maximum = no
 
 	small_tooltip_context = location
 	medium_tooltip_context = location
@@ -372,6 +499,7 @@ qol_build_masonry = {
 	allow_allocate_hotkey = no
 	flatmap_behaviour = Always
 	use_fow = no
+	enable_rivers = yes
 
 	category = hidden
 
@@ -395,11 +523,19 @@ qol_build_masonry = {
 		after_lighting_blend = 0.5
 	}
 
-	color_refresh_counters = { Month }
-	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged MarketReach }
+	# Performance 2026-12-09: colours and names refresh once a month only (August: "Allt bör endast
+	# uppdateras monthly"). World-event counters (ProductionList, LocationOwnerChanged, MarketReach,
+	# DiplomaticAction, LocationControllerChanged, Fort, Winter) fired many times a day and recomputed
+	# the whole scripted map each time.
+	color_refresh_counters = { }
+	color_and_names_refresh_counters = { Month }
 }
 
-# lumber: own locations coloured by their market's target price vs the -33% goal.
+# Lumber Mill: own locations coloured by how much of one new building's output reaches the market
+# (qol_build_lumber_delivery), full green = best own location (scope:player.var:qol_bml_max).
+# Grey = own location whose market target price is already at -33%; blue = at the level cap;
+# dark = not own or can't be built. Stripes on all locations = market status:
+# green = target at -33% or lower, yellow = more than halfway there.
 qol_build_lumber = {
 	map_color = {
 		if = {
@@ -407,9 +543,23 @@ qol_build_lumber = {
 				OR = {
 					has_owner = no
 					NOT = { owner = scope:player }
+					qol_build_lumber_can = no
 				}
 			}
 			value = define:NMapColors|FILTEREDOUT_MAP_COLOR
+		}
+		else_if = {
+			limit = { qol_build_lumber_maxed = yes }
+			value = define:NMapColors|FULLYBUILD_MAP_COLOR
+		}
+		else_if = {
+			limit = { qol_build_lumber_reached = yes }
+			# toned down: same value scale, dark grey (0) -> light grey (best)
+			lerp = {
+				min_color = rgb { 95 95 95 }
+				max_color = rgb { 205 205 205 }
+				factor = qol_build_lumber_factor
+			}
 		}
 		else_if = {
 			limit = { qol_build_lumber_factor < 0.5 }
@@ -427,37 +577,110 @@ qol_build_lumber = {
 			}
 		}
 	}
-	tooltip_key = {
+	secondary_map_color = {
 		if = {
 			limit = {
-				OR = {
-					has_owner = no
-					NOT = { owner = scope:player }
+				exists = market
+				qol_build_lumber_reached = yes
+			}
+			value = rgb { 60 200 80 }
+		}
+		else_if = {
+			limit = {
+				exists = market
+				qol_build_lumber_close = yes
+			}
+			value = rgb { 235 205 50 }
+		}
+	}
+	tooltip_key = {
+		if = {
+			limit = { exists = market }
+			if = {
+				limit = {
+					OR = {
+						has_owner = no
+						NOT = { owner = scope:player }
+					}
+				}
+				if = {
+					limit = { qol_build_lumber_reached = yes }
+					value = QOL_BUILD_LUMBER_OTHER_REACHED_TT
+				}
+				else = {
+					value = QOL_BUILD_LUMBER_OTHER_TT
 				}
 			}
-			value = QOL_BUILD_PROFIT_NOT_OWN_TT
+			else_if = {
+				limit = { qol_build_lumber_can = no }
+				if = {
+					limit = { qol_build_lumber_reached = yes }
+					value = QOL_BUILD_LUMBER_CANT_REACHED_TT
+				}
+				else = {
+					value = QOL_BUILD_LUMBER_CANT_TT
+				}
+			}
+			else_if = {
+				limit = { qol_build_lumber_maxed = yes }
+				if = {
+					limit = { qol_build_lumber_reached = yes }
+					value = QOL_BUILD_LUMBER_MAXED_REACHED_TT
+				}
+				else = {
+					value = QOL_BUILD_LUMBER_MAXED_TT
+				}
+			}
+			else = {
+				if = {
+					limit = { qol_build_lumber_reached = yes }
+					value = QOL_BUILD_LUMBER_REACHED_TT
+				}
+				else = {
+					value = QOL_BUILD_LUMBER_TT
+				}
+			}
 		}
 		else = {
-			value = QOL_BUILD_LUMBER_TT
+			value = QOL_BUILD_NO_OWNER_TT
 		}
 	}
 	legend_key = {
-		desc = "LEGEND_QOL_BUILD_TARGET_REACHED"
+		desc = "LEGEND_QOL_BUILD_ML_HIGH"
 		color = define:NMapColors|MAP_COLOR_HIGH
 	}
 	legend_key = {
-		desc = "LEGEND_QOL_BUILD_TARGET_HALF"
+		desc = "LEGEND_QOL_BUILD_ML_MID"
 		color = define:NMapColors|MAP_COLOR_MID
 	}
 	legend_key = {
-		desc = "LEGEND_QOL_BUILD_TARGET_NONE"
+		desc = "LEGEND_QOL_BUILD_ML_LOW"
 		color = define:NMapColors|MAP_COLOR_LOW
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_ML_REACHED"
+		color = rgb { 205 205 205 }
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_ML_MAXED"
+		color = define:NMapColors|FULLYBUILD_MAP_COLOR
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_PROFIT_OTHER"
+		color = define:NMapColors|FILTEREDOUT_MAP_COLOR
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_ML_STRIPE_REACHED"
+		color = rgb { 60 200 80 }
+	}
+	legend_key = {
+		desc = "LEGEND_QOL_BUILD_ML_STRIPE_CLOSE"
+		color = rgb { 235 205 50 }
 	}
 
 	small_map_names = small_lateralview
 	medium_map_names = small_lateralview
 	large_map_names = small_lateralview
-	update_once_per_tick_maximum = no
 
 	small_tooltip_context = location
 	medium_tooltip_context = location
@@ -467,6 +690,7 @@ qol_build_lumber = {
 	allow_allocate_hotkey = no
 	flatmap_behaviour = Always
 	use_fow = no
+	enable_rivers = yes
 
 	category = hidden
 
@@ -490,6 +714,10 @@ qol_build_lumber = {
 		after_lighting_blend = 0.5
 	}
 
-	color_refresh_counters = { Month }
-	color_and_names_refresh_counters = { ProductionList LocationOwnerChanged MarketReach }
+	# Performance 2026-12-09: colours and names refresh once a month only (August: "Allt bör endast
+	# uppdateras monthly"). World-event counters (ProductionList, LocationOwnerChanged, MarketReach,
+	# DiplomaticAction, LocationControllerChanged, Fort, Winter) fired many times a day and recomputed
+	# the whole scripted map each time.
+	color_refresh_counters = { }
+	color_and_names_refresh_counters = { Month }
 }

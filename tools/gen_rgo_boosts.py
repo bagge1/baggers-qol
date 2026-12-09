@@ -114,7 +114,7 @@ def main():
     for goods in raw:
         if boosts[goods]:
             products = ', '.join(f'@{p}! ${p}$' for p in sorted(boosts[goods]))
-            text = f'${goods}$ grants +{BONUS} production efficiency to: {products}'
+            text = f'${goods}$ grants {BONUS} production efficiency to: {products}'
         else:
             text = f'${goods}$ grants no production bonuses'
         lines.append(f' qol_rgo_boosts_{goods}: "{text}"')

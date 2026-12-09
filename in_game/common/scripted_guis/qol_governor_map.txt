@@ -1,4 +1,4 @@
-# baggers-qol: used by gui/qol_governor_map.gui to tell which building the build mode is placing.
+﻿# baggers-qol: used by gui/qol_governor_map.gui to tell which building the build mode is placing.
 qol_build_is_local_governor = {
 	scope = country
 	saved_scopes = { qol_building_type }
@@ -12,5 +12,21 @@ qol_build_is_naval_governor = {
 	saved_scopes = { qol_building_type }
 	is_shown = {
 		scope:qol_building_type = building_type:naval_governor
+	}
+}
+
+# Run once by gui/zz_qol_build_location_panel.gui when the Build panel opens a Local / Naval Governor:
+# recomputes var:qol_governor_max (otherwise monthly), so the best location is 100% right away.
+qol_governor_refresh_max = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = {
+		OR = {
+			scope:qol_building_type = building_type:local_governor
+			scope:qol_building_type = building_type:naval_governor
+		}
+	}
+	effect = {
+		qol_update_governor_max = yes
 	}
 }

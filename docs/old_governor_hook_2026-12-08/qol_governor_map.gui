@@ -1,4 +1,4 @@
-# baggers-qol: invisible helper. While the build mode places a Local or Naval Governor,
+﻿# baggers-qol: invisible helper. While the build mode places a Local or Naval Governor,
 # show our governor map mode on top of the vanilla build map mode. Same pattern as
 # gui/qol_build_modes.gui (Bailiff / forts).
 window = {
@@ -6,15 +6,17 @@ window = {
 	size = { 0 0 }
 	movable = no
 	alwaystransparent = yes
+	visible = "[EqualTo_CFixedPoint('(CFixedPoint)0', '(CFixedPoint)0')]"
 
 	widget = {
 		size = { 0 0 }
 		alwaystransparent = yes
+		visible_at_creation = no
 		visible = "[GetScriptedGui('qol_build_is_local_governor').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End)]"
 
 		state = {
 			name = _show
-			on_start = "[PdxGuiWidget.PushMapModeOverride(GetMapMode('qol_build_local_governor'))]"
+			on_start = "[PdxGuiWidget.PushMapModeOverride('qol_build_local_governor')]"
 		}
 		state = {
 			name = _hide
@@ -25,11 +27,12 @@ window = {
 	widget = {
 		size = { 0 0 }
 		alwaystransparent = yes
+		visible_at_creation = no
 		visible = "[GetScriptedGui('qol_build_is_naval_governor').IsShown(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('qol_building_type', BuildModeGetBuildingType.MakeScope).End)]"
 
 		state = {
 			name = _show
-			on_start = "[PdxGuiWidget.PushMapModeOverride(GetMapMode('qol_build_naval_governor'))]"
+			on_start = "[PdxGuiWidget.PushMapModeOverride('qol_build_naval_governor')]"
 		}
 		state = {
 			name = _hide

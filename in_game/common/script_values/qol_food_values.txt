@@ -317,7 +317,8 @@ qol_country_rgo_avg = {
 }
 
 # City suitability 0-100 = (everything else) - Critical RGO
-qol_suitability_score = {
+# Unclamped score, shared by qol_suitability_score and qol_suitability_score_no_food
+qol_suitability_score_raw = {
 	value = 0
 	if = {
 		limit = { is_coastal = yes }
@@ -336,13 +337,18 @@ qol_suitability_score = {
 		add = { value = market_access min = 0 max = 1 multiply = 20 }
 	}
 	subtract = { value = qol_rgo_critical multiply = 100 }
+}
+
+qol_suitability_score = {
+	value = qol_suitability_score_raw
 	min = 0
 }
 
-# Same score as if the province's food were at the max growth level (tooltip only)
+# Same score as if the province's food were at the max growth level (tooltip only).
+# Built from the unclamped score, so a location whose score was cut to 0 by Critical RGO
+# still shows the right number here (audit 2026-12-09).
 qol_suitability_score_no_food = {
-	value = qol_suitability_score
-	add = { value = qol_rgo_critical multiply = 100 }
+	value = qol_suitability_score_raw
 	if = {
 		limit = { is_coastal = yes }
 		add = { value = 1 subtract = qol_city_food_score multiply = 40 }
@@ -350,7 +356,6 @@ qol_suitability_score_no_food = {
 	else = {
 		add = { value = 1 subtract = qol_city_food_score multiply = 50 }
 	}
-	subtract = { value = qol_rgo_critical multiply = 100 }
 	min = 0
 }
 
@@ -424,4 +429,39 @@ qol_food_now_market_share = {
 qol_food_now_market_share_pct = {
 	value = qol_food_now_market_share
 	multiply = 100
+}
+
+# Tooltip lines (Food map mode, August 2026-12-08)
+qol_food_pop_growth_per_surplus = 0.0015	# vanilla NPop FOOD_SURPLUS_POP_GROWTH (pop growth per point of province food surplus)
+
+# Food missing per month (deficit provinces)
+qol_food_now_missing = {
+	value = qol_food_now_net
+	multiply = -1
+	min = 0
+}
+# Estimated pop growth from the food surplus; surplus above the max-growth level (125%) adds nothing
+qol_food_now_growth = {
+	value = qol_food_now_net
+	max = {
+		value = qol_food_now_need
+		multiply = { value = qol_growth_ratio subtract = 1 }
+	}
+	min = 0
+	multiply = qol_food_pop_growth_per_surplus
+}
+# Share of the market's food need covered by this province's whole surplus
+qol_food_now_market_supply = {
+	value = 0
+	if = {
+		limit = { exists = market }
+		value = qol_food_now_net
+		divide = {
+			value = market.market_population
+			multiply = qol_food_now_need
+			divide = { value = province.population min = 0.1 }
+			min = 0.1
+		}
+	}
+	min = 0
 }

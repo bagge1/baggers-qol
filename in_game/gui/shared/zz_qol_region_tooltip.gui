@@ -1,0 +1,70 @@
+﻿# baggers-qol: regional governor progress in the region tooltip (Region map mode and anywhere a region is hovered).
+# Copy of vanilla's Region_tooltip (gui/shared/geography_definitions_tooltips.gui); the only change is the qol block.
+# The file name starts with zz_ so that it loads after vanilla. If a game patch changes the vanilla
+# template, copy it again and re-add the qol block.
+
+template Region_tooltip {
+    ContextualTooltipType = {
+        blockoverride "title_text" {
+            raw_text = "[Region.GetNameWithNoTooltip]"
+        }
+        blockoverride "title_icon" {
+            icon = {
+                using = tooltip_title_icon_size
+                texture = "gfx/interface/icons/map_modes/region.dds"
+            }
+        }
+
+        blockoverride "concept_link" {
+            text = [region|e]
+        }
+
+        blockoverride "tooltip_content" {
+            TooltipDebugTextBlock = {
+                blockoverride "text" {
+                    debug_text = "[Region.GetDebugText]"
+                }
+            }
+
+            TooltipStringPairList = {
+                textcontext = "[Region.GetTooltipDesc]"
+            }
+
+            # qol: start
+            block "qol_region_governor" {
+                TooltipTextBlock = {
+                    visible = "[GetScriptedGui('qol_region_gov_capital').IsShown(GuiScope.SetRoot(Region.MakeScope).AddScope('qol_country', GetPlayer.MakeScope).End)]"
+                    blockoverride "text" {
+                        text = "QOL_REGION_GOV_CAPITAL"
+                    }
+                }
+                TooltipTextBlock = {
+                    visible = "[GetScriptedGui('qol_region_gov_small').IsShown(GuiScope.SetRoot(Region.MakeScope).AddScope('qol_country', GetPlayer.MakeScope).End)]"
+                    blockoverride "text" {
+                        text = "QOL_REGION_GOV_SMALL"
+                    }
+                }
+                TooltipTextBlock = {
+                    visible = "[GetScriptedGui('qol_region_gov_done').IsShown(GuiScope.SetRoot(Region.MakeScope).AddScope('qol_country', GetPlayer.MakeScope).End)]"
+                    blockoverride "text" {
+                        text = "QOL_REGION_GOV_DONE"
+                    }
+                }
+                TooltipTextBlock = {
+                    visible = "[GetScriptedGui('qol_region_gov_todo').IsShown(GuiScope.SetRoot(Region.MakeScope).AddScope('qol_country', GetPlayer.MakeScope).End)]"
+                    blockoverride "text" {
+                        text = "QOL_REGION_GOV_TODO"
+                    }
+                }
+            }
+            # qol: end
+
+            TooltipScrolledRowList = {
+                datacontext = "[StringToRowList(Region.GetTooltipAreaList)]"
+                blockoverride "block_title" {
+                    text = "REGION_LIST_TITLE_TOOLTIP"
+                }
+            }
+        }
+    }
+}

@@ -1,4 +1,4 @@
-# baggers-qol: used by gui/qol_build_modes.gui to tell which building the build mode is placing.
+﻿# baggers-qol: used by gui/qol_build_modes.gui to tell which building the build mode is placing.
 qol_build_is_bailiff = {
 	scope = country
 	saved_scopes = { qol_building_type }
@@ -49,4 +49,59 @@ qol_build_is_lumber_mill = {
 	scope = country
 	saved_scopes = { qol_building_type }
 	is_shown = { scope:qol_building_type = building_type:lumber_mill }
+}
+
+# Mason / Lumber Mill. select: is_shown = Mason or Lumber Mill is being placed; effect = remember
+# the building (qol_bml_building) and the best delivery to the market among own locations that
+# can still get one and whose market is not yet at -33% (qol_bml_max). Two player variables.
+qol_build_ml_select = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = {
+		OR = {
+			scope:qol_building_type = building_type:mason
+			scope:qol_building_type = building_type:lumber_mill
+		}
+	}
+	effect = {
+		set_variable = { name = qol_bml_building value = scope:qol_building_type }
+		set_variable = { name = qol_bml_max value = 0 }
+		if = {
+			limit = { scope:qol_building_type = building_type:mason }
+			ordered_owned_location = {
+				limit = { qol_build_masonry_open = yes }
+				order_by = qol_build_masonry_delivery
+				max = 1
+				check_range_bounds = no
+				save_temporary_scope_as = qol_bml_loc
+				root = { set_variable = { name = qol_bml_max value = scope:qol_bml_loc.qol_build_masonry_delivery } }
+			}
+		}
+		else = {
+			ordered_owned_location = {
+				limit = { qol_build_lumber_open = yes }
+				order_by = qol_build_lumber_delivery
+				max = 1
+				check_range_bounds = no
+				save_temporary_scope_as = qol_bml_loc
+				root = { set_variable = { name = qol_bml_max value = scope:qol_bml_loc.qol_build_lumber_delivery } }
+			}
+		}
+	}
+}
+
+qol_build_ml_ready = {
+	scope = country
+	saved_scopes = { qol_building_type }
+	is_shown = {
+		has_variable = qol_bml_building
+		var:qol_bml_building = scope:qol_building_type
+	}
+}
+
+qol_build_ml_clear = {
+	scope = country
+	effect = {
+		remove_variable = qol_bml_building
+	}
 }

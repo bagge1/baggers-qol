@@ -1,9 +1,9 @@
 {
-  "name": "Quality of Life & UI Enhancements",
-  "id": "qol_ui_enhancements",
+  "name": "Baggers Quality of Life Pack",
+  "id": "baggers-qol",
   "version": "0.1.0",
   "supported_game_version": "1.*",
-  "short_description": "Quality of life and map mode improvements: megalopolis anywhere, regional governors, automatic child education, clearer rivers and new food map modes.",
+  "short_description": "Quality of life features and map modes: megalopolis anywhere, extra governors from regions, automatic best education for children, food balance, city suitability, building placement and governor placement map modes, and RGO boost tooltips.",
   "tags": [
     "Gameplay",
     "Map",
