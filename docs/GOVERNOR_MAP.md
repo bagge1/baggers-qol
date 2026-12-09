@@ -3,7 +3,7 @@
 Shows how good each location is as a governor seat (Local Governor / Naval Governor,
 `local_proximity_source = 80`). Part 1: a **static** score from terrain, rivers, sea and
 raw materials, generated once. Part 2 (live, `script_values/qol_governor_live.txt`, changed 2026-12-09): static score x seat factor x
-square root (since 2026-12-09, Newton's method in `qol_governor_area_gap_sqrt`) of the sum over own locations in the seat's area of tax base x max(0, 50 - proximity)/50 (`qol_governor_gap_threshold` = 50 since 2026-12-09, was 80), where seat factor =
+square root (since 2026-12-09, Newton's method in `qol_governor_area_gap_sqrt`) of the sum over own integrated / core locations (2026-12-09) in the seat's area of wealth (`location_potential_tax_base`, since 2026-12-09; was tax base = wealth x control, which hid Korea / non-integrated land) x max(0, 50 - proximity)/50 (`qol_governor_gap_threshold` = 50 since 2026-12-09, was 80), where seat factor =
 max(0, 80 - proximity at the seat)/80 and 80 = the governor's own proximity (`qol_governor_source`,
 vanilla `local_proximity_source = 80`). A seat that already has 80+ proximity (near the capital or an
 existing governor, high control) scores 0, and locations in the area with 50+ proximity no longer count as lacking. Divided by the country's best (country var `qol_governor_max`, humans monthly + game start

@@ -61,8 +61,18 @@ qol_build_bailiff = {
 			}
 			value = QOL_BUILD_BAILIFF_CANT_TT
 		}
+		# First line "Goods: value" coloured by share of full green (qol_build_bailiff_factor):
+		# >= 66% green, 33-66% yellow, < 33% red (August 2026-12-09).
+		else_if = {
+			limit = { qol_build_bailiff_factor >= 0.66 }
+			value = QOL_BUILD_BAILIFF_TT_G
+		}
+		else_if = {
+			limit = { qol_build_bailiff_factor >= 0.33 }
+			value = QOL_BUILD_BAILIFF_TT_Y
+		}
 		else = {
-			value = QOL_BUILD_BAILIFF_TT
+			value = QOL_BUILD_BAILIFF_TT_R
 		}
 	}
 	legend_key = {
@@ -102,8 +112,11 @@ qol_build_bailiff = {
 
 	category = hidden
 
+	# RGO icons (raw_goods_marker, as vanilla's raw goods map modes) next to the production
+	# efficiency marker (2026-12-09). Vanilla combines several marker types in one mode (market).
 	map_markers = {
 		all = no
+		raw_goods_marker = yes
 		production_efficiency_marker = yes
 	}
 
@@ -170,14 +183,16 @@ qol_build_fort = {
 			}
 			value = rgb { 143 156 255 }	# same as vanilla tactical
 		}
+		# ZoC stripes yellow (August 2026-12-09, was green 60 200 80); bright, saturated yellow so it
+		# still stands out on the yellow TACTICAL_1 fill.
 		else_if = {
 			limit = { in_zone_of_control = yes }
-			value = rgb { 60 200 80 }
+			value = rgb { 255 230 0 }
 		}
 	}
 	legend_key = {
 		desc = "LEGEND_QOL_BUILD_FORT_ZOC"
-		color = rgb { 60 200 80 }
+		color = rgb { 255 230 0 }
 	}
 
 	small_map_names = small_lateralview

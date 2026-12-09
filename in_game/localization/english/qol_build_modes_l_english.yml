@@ -1,7 +1,10 @@
 ﻿l_english:
  MAPMODE_QOL_BUILD_BAILIFF: "Bailiff Placement"
  mapmode_qol_build_bailiff_name: "Bailiff Placement"
- QOL_BUILD_BAILIFF_TT: "#T Bailiff value: [ROOT.GetLocation.MakeScope.ScriptValue('qol_build_bailiff_value')|1]#!\nRGO value today (standard: 30k pops, development rounded up to 5, fully staffed): [ROOT.GetLocation.MakeScope.ScriptValue('qol_build_rgo_value_today')|1]\nRGO value with future boosts (~1700): [ROOT.GetLocation.MakeScope.ScriptValue('qol_build_rgo_value_future')|1]\nWeighted 75% today, 25% future."
+ QOL_BUILD_BAILIFF_TT_BODY: "RGO value today (standard: 30k pops, development rounded up to 5, fully staffed): [ROOT.GetLocation.MakeScope.ScriptValue('qol_build_rgo_value_today')|1]\nRGO value with future boosts (~1700): [ROOT.GetLocation.MakeScope.ScriptValue('qol_build_rgo_value_future')|1]\nWeighted 75% today, 25% future."
+ QOL_BUILD_BAILIFF_TT_G: "#T [ROOT.GetLocation.GetRawMaterial.GetName]: #G [ROOT.GetLocation.MakeScope.ScriptValue('qol_build_bailiff_value')|0]#!#!\n$QOL_BUILD_BAILIFF_TT_BODY$"
+ QOL_BUILD_BAILIFF_TT_Y: "#T [ROOT.GetLocation.GetRawMaterial.GetName]: #Y [ROOT.GetLocation.MakeScope.ScriptValue('qol_build_bailiff_value')|0]#!#!\n$QOL_BUILD_BAILIFF_TT_BODY$"
+ QOL_BUILD_BAILIFF_TT_R: "#T [ROOT.GetLocation.GetRawMaterial.GetName]: #R [ROOT.GetLocation.MakeScope.ScriptValue('qol_build_bailiff_value')|0]#!#!\n$QOL_BUILD_BAILIFF_TT_BODY$"
  QOL_BUILD_BAILIFF_HAS_TT: "Already has a Bailiff."
  QOL_BUILD_BAILIFF_CANT_TT: "A Bailiff can only be built in rural locations that are not overseas."
  QOL_BUILD_NO_OWNER_TT: "Unowned."

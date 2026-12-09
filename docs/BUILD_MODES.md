@@ -2,7 +2,7 @@
 
 When the build mode places a Bailiff, the map shows `qol_build_bailiff` instead of the vanilla
 `build` mode; for land forts (stockade, castle, bastion, star fort, fortress) it shows
-`qol_build_fort` = defender-bonus colours (scripted since 2026-12-09, vanilla TACTICAL_0..3 colours, `qol_build_fort_values.txt`) + zone-of-control stripes (`in_zone_of_control`),
+`qol_build_fort` = defender-bonus colours (scripted since 2026-12-09, vanilla TACTICAL_0..3 colours, `qol_build_fort_values.txt`) + zone-of-control stripes (`in_zone_of_control`, yellow rgb 255 230 0 since 2026-12-09, was green 60 200 80; brighter and more saturated than the mustard TACTICAL_1 fill),
 fort tooltip context and fort markers; for 87 production buildings (all production_* files,
 pure one-level productions, plantations, charcoal makers, bog iron smelter, tar kiln) it shows
 `qol_build_profit`: estimated profit per level in own locations, full green = best own location.
@@ -27,6 +27,14 @@ calibrated on the 1589 save), future = today x (1 + goods-specific output
 boosts from generic advances traditions..absolutism + RGO enhancement buildings, one level).
 Colour: low -> mid -> high on a fixed world scale, full at `qol_build_bailiff_full_value`.
 Has Bailiff = vanilla FULLYBUILD colour; not rural / overseas / unowned = vanilla FILTEREDOUT.
+Tooltip (August 2026-12-09): first line `#T <goods>: <value>#!` (e.g. "Gold: 64", weighted value, no
+decimals), the value coloured by its share of full green: #G >= 66%, #Y 33-66%, #R < 33%
+(`QOL_BUILD_BAILIFF_TT_G/_Y/_R`, picked in the map mode's `tooltip_key`; the other lines are
+`QOL_BUILD_BAILIFF_TT_BODY`, unchanged). Variants unchanged: unowned, already has a Bailiff, can't be built.
+Markers: `raw_goods_marker` (RGO icons, as vanilla's raw goods modes) together with
+`production_efficiency_marker` (2026-12-09; vanilla combines several marker types in one mode).
+Unverified in game: `[ROOT.GetLocation.GetRawMaterial.GetName]` in a map tooltip (the gui uses
+`Location.GetRawMaterial`), and whether the two marker types overlap on the map.
 
 Unverified until tested: the override beating the engine's build mode, `IsShown` on a
 building_type saved scope, `relative_raw_material_price` meaning (price / default price),
@@ -58,7 +66,7 @@ when `GetMapMode('build').IsActive` (or the default mode) becomes true while the
 our buildings, and calls `SetDefaultMapMode` when the panel stops showing it. Side effects: after
 leaving the build panel the map is on the default mode, and picking the default mode by hand while
 placing one of our buildings switches back to ours.
-Debug (2026-12-09): `gen_build_panel.py --debug` adds a visible line at the top of the panel (building, fort check, build / qol_build_fort active, default set, active map mode). Live now for the Castle diagnosis; regenerate without `--debug` to remove it.
+Debug (2026-12-09): `gen_build_panel.py --debug` adds a visible line at the top of the panel (building, fort check, build / qol_build_fort active, default set, active map mode). Removed again 2026-12-09 (the shipped panel is generated without `--debug`).
 Open: Castle/forts still show vanilla `build` (2026-12-08, Morocco 1536 save) although the panel is the same type (the "All Markets are shown" header is only the market filter being off).
 Pitfalls found 2026-12-08 (tested in game by August):
 - A scripted widget's root needs `visible` from a function; `PushMapModeOverride` takes a key string.

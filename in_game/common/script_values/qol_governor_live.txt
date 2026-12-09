@@ -1,7 +1,8 @@
 ﻿# Baggers Quality of Life Pack: live part of the Governor Placement map modes. Location scope.
 # scope:player = the country looking at the map (map modes, tooltips via GuiScope) or the country
 # being updated (monthly effect).
-# Live value = static seat score (qol_governor_score) x seat factor x square root of the tax base in
+# Live value = static seat score (qol_governor_score) x seat factor x square root of the wealth
+# (location_potential_tax_base, the vanilla "Location Wealth" map mode, not reduced by control) in
 # the location's area that still lacks proximity. Proximity comes from the strongest source, and a governor is a
 # source of 80 (vanilla local_governor / naval_governor: local_proximity_source = 80), so:
 # - a seat that already has 80+ proximity gains nothing from a governor (seat factor 0),
@@ -26,7 +27,9 @@ qol_governor_seat_factor = {
 # that already has 50+ (e.g. next to an existing governor) would gain little: it counts 0.
 qol_governor_gap_threshold = 50
 
-# Tax base in the location's area (own locations) times the proximity still missing there,
+# Wealth (potential tax base) in the location's area (own integrated / core locations) times the proximity still missing there,
+# 2026-12-09: was location_tax_base = wealth x control, which made areas lacking proximity (low
+# control, not integrated: Korea, Kyushu) look poor exactly where a governor helps most.
 # measured up to qol_governor_gap_threshold (was the governor's 80 until 2026-12-09)
 qol_governor_area_gap = {
 	value = 0
@@ -34,10 +37,14 @@ qol_governor_area_gap = {
 		every_location_in_area = {
 			limit = {
 				owner ?= scope:player
+				OR = {	# 2026-12-09 August: only integrated / core land counts
+					integration_level = integrated
+					integration_level = core
+				}
 				proximity < qol_governor_gap_threshold
 			}
 			add = {
-				value = location_tax_base
+				value = location_potential_tax_base
 				multiply = {
 					value = qol_governor_gap_threshold
 					subtract = proximity
