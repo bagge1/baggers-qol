@@ -2,11 +2,12 @@
 # scope:player = the country looking at the map (map modes, tooltips via GuiScope) or the country
 # being updated (monthly effect).
 # Live value = static seat score (qol_governor_score) x seat factor x square root of the wealth
-# (location_potential_tax_base, the vanilla "Location Wealth" map mode, not reduced by control) in
-# the location's area that still lacks proximity. Proximity comes from the strongest source, and a governor is a
+# (location_potential_tax_base, the vanilla "Location Wealth" map mode, not reduced by control)
+# within the seat's reach that still lacks proximity (qol_governor_reach_gap, since 2026-12-10;
+# was the seat's area). Proximity comes from the strongest source, and a governor is a
 # source of 80 (vanilla local_governor / naval_governor: local_proximity_source = 80), so:
 # - a seat that already has 80+ proximity gains nothing from a governor (seat factor 0),
-# - a location in the area with 50+ proximity counts 0 in the gap (qol_governor_gap_threshold, 2026-12-09).
+# - a reached location with 50+ proximity counts 0 in the gap (qol_governor_gap_threshold, 2026-12-09).
 # The best location of the country is 100% (var qol_governor_max, monthly, humans).
 # Changed 2026-12-09 (feedback: governors suggested next to existing ones and at ~100 control).
 
@@ -22,74 +23,64 @@ qol_governor_seat_factor = {
 	max = 1
 }
 
-# Proximity at which a location in the area no longer counts as lacking (2026-12-09, DECISIONS
-# punkt 7). A governor gives 80 only at its seat and less in the rest of the area, so a location
+# Proximity at which a reached location no longer counts as lacking (2026-12-09, DECISIONS
+# punkt 7). A governor gives 80 only at its seat and less further out, so a location
 # that already has 50+ (e.g. next to an existing governor) would gain little: it counts 0.
 qol_governor_gap_threshold = 50
 
-# Wealth (potential tax base) in the location's area (own integrated / core locations) times the proximity still missing there,
-# 2026-12-09: was location_tax_base = wealth x control, which made areas lacking proximity (low
-# control, not integrated: Korea, Kyushu) look poor exactly where a governor helps most.
-# measured up to qol_governor_gap_threshold (was the governor's 80 until 2026-12-09)
-qol_governor_area_gap = {
-	value = 0
-	area ?= {
-		every_location_in_area = {
-			limit = {
-				owner ?= scope:player
-				OR = {	# 2026-12-09 August: only integrated / core land counts
-					integration_level = integrated
-					integration_level = core
-				}
-				proximity < qol_governor_gap_threshold
-			}
-			add = {
-				value = location_potential_tax_base
-				multiply = {
-					value = qol_governor_gap_threshold
-					subtract = proximity
-					divide = qol_governor_gap_threshold
-					min = 0
-				}
-			}
-		}
-	}
+# Wealth still lacking proximity within the seat's reach (2026-12-10, August "vi kör"): the sum is
+# GENERATED as qol_governor_reach_gap in qol_governor_reach.txt (tools/gen_governor_map.py). For every
+# own integrated / core location the seat's 80 proximity reaches (proximity cost D over terrain,
+# rivers and sea, rounded to 10): wealth (location_potential_tax_base) x share of
+# qol_governor_gap_threshold a governor would add, i.e. (min(80 - D / efficiency factor, 50) -
+# proximity) / 50. Was the seat's area (2026-12-09), which counted wealth the seat does not reach and
+# missed the neighbouring areas it does, so seats next to an existing governor could still score high.
+
+# Player's Proximity Efficiency (global_distance_from_capital_speed_propagation, +10% = 0.1):
+# proximity costs are divided by 1 + efficiency (approximation: the game adds it to the terrain
+# speed of each hop). Only the locations reached at the generator's 80 are listed, so a higher
+# efficiency raises the proximity they get but does not add locations further out.
+qol_governor_efficiency_factor = {
+	value = 1
+	add = scope:player.modifier:global_distance_from_capital_speed_propagation
+	min = 0.25
 }
 
-# Square root of the area gap (2026-12-09, DECISIONS_2026-12-09.md entry 1): linear let rich core
+# Square root of the reach gap (2026-12-09, DECISIONS_2026-12-09.md entry 1): linear let rich core
 # areas drown out under-covered peripheral regions. No sqrt operator in script, so Newton's method:
-# start 1 + gap/40 (good for gaps 0..~5000), six steps y = (y + gap/y) / 2.
+# start 1 + gap/40 (good for gaps 0..~5000), six steps y = (y + gap/y) / 2. Each step has its own
+# temporary name (2026-12-10), so the steps never overwrite each other within one location.
 qol_governor_area_gap_sqrt = {
-	save_temporary_value_as = { name = qol_gov_g value = qol_governor_area_gap }
+	save_temporary_value_as = { name = qol_gov_g value = qol_governor_reach_gap }
 	save_temporary_value_as = {
-		name = qol_gov_y
+		name = qol_gov_y0
 		value = { value = scope:qol_gov_g divide = 40 add = 1 }
 	}
 	save_temporary_value_as = {
-		name = qol_gov_y
-		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+		name = qol_gov_y1
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y0 add = scope:qol_gov_y0 multiply = 0.5 }
 	}
 	save_temporary_value_as = {
-		name = qol_gov_y
-		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+		name = qol_gov_y2
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y1 add = scope:qol_gov_y1 multiply = 0.5 }
 	}
 	save_temporary_value_as = {
-		name = qol_gov_y
-		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+		name = qol_gov_y3
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y2 add = scope:qol_gov_y2 multiply = 0.5 }
 	}
 	save_temporary_value_as = {
-		name = qol_gov_y
-		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+		name = qol_gov_y4
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y3 add = scope:qol_gov_y3 multiply = 0.5 }
 	}
 	save_temporary_value_as = {
-		name = qol_gov_y
-		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+		name = qol_gov_y5
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y4 add = scope:qol_gov_y4 multiply = 0.5 }
 	}
 	save_temporary_value_as = {
-		name = qol_gov_y
-		value = { value = scope:qol_gov_g divide = scope:qol_gov_y add = scope:qol_gov_y multiply = 0.5 }
+		name = qol_gov_y6
+		value = { value = scope:qol_gov_g divide = scope:qol_gov_y5 add = scope:qol_gov_y5 multiply = 0.5 }
 	}
-	value = scope:qol_gov_y
+	value = scope:qol_gov_y6
 	if = {
 		limit = { scope:qol_gov_g <= 0 }
 		value = 0

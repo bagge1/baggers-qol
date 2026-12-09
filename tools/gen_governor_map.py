@@ -7,6 +7,10 @@ is computed once here and written as a script value.
 
 Reads vanilla map_data + common/{topography,vegetation,goods} and writes
   in_game/common/script_values/qol_governor_score.txt   (GENERATED)
+  in_game/common/script_values/qol_governor_reach.txt   (GENERATED, 2026-12-10)
+The second file lists, for every seat, the ownable land locations its 80 proximity reaches and
+the proximity cost to each (rounded to REACH_BUCKET). The live part sums wealth x proximity
+still missing over exactly those locations (was: over the seat's area).
 
 Run from the repo root:  python tools/gen_governor_map.py [--vanilla <game/in_game>]
 Needs Pillow and numpy. Takes a few minutes (pixel scan + one Dijkstra per location).
@@ -36,6 +40,7 @@ from PIL import Image
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, 'in_game', 'common', 'script_values', 'qol_governor_score.txt')
+OUT_REACH = os.path.join(REPO, 'in_game', 'common', 'script_values', 'qol_governor_reach.txt')
 CANDIDATES = ['../vanilla/game/in_game', '../vanilla/in_game',
               '../Shattered World/vanilla/in_game', '../Shattered World/vanilla/game/in_game']
 
@@ -52,6 +57,7 @@ WEIGHT_REACH = 0.5
 MIN_RIVER_PIXELS = 2        # border pixel pairs touching a river before it counts as river link
 STEP = 0.05                 # score rounded to this, so equal neighbours merge in the output
 CHUNK_ROWS = 512
+REACH_BUCKET = 10           # proximity cost to a reached location, rounded to this (qol_gg0 .. qol_gg80)
 
 WATER_TOPO = {'ocean', 'deep_ocean', 'coastal_ocean', 'inland_sea', 'narrows',
               'lakes', 'high_lakes', 'salt_pans', 'atoll'}
@@ -305,15 +311,18 @@ def main():
     rgo_w = {n: prices.get(tmpl[n].get('raw_material', ''), 0) / goods_avg for n in land}
     print(f'{len(land)} ownable land locations, {rivers} river links, {len(straits)//2} straits')
 
-    reach, rgo = {}, {}
+    reach, rgo, reached = {}, {}, {}
     for i, s in enumerate(land):
         dist = {s: 0.0}
         heap = [(0.0, s)]
         r_sum = g_sum = 0.0
+        got = []
         while heap:
             d, u = heapq.heappop(heap)
             if d > dist.get(u, 1e9):
                 continue
+            if u in ownable:
+                got.append((u, d))  # the seat itself first, at cost 0
             if u != s and u in ownable:
                 p = (SOURCE - d) / SOURCE
                 r_sum += p
@@ -323,7 +332,7 @@ def main():
                 if nd < SOURCE and nd < dist.get(w, 1e9):
                     dist[w] = nd
                     heapq.heappush(heap, (nd, w))
-        reach[s], rgo[s] = r_sum, g_sum
+        reach[s], rgo[s], reached[s] = r_sum, g_sum, got
         if i % 1000 == 0:
             print(f'  dijkstra {i}/{len(land)}', end='\r', flush=True)
     print()
@@ -339,7 +348,8 @@ def main():
         score[n] = round(round(x / STEP) * STEP, 2)
 
     write(score, hier)
-    top = sorted(score, key=lambda n: (-score[n], -reach[n]))[:15]
+    write_reach(reached, hier)
+    top =sorted(score, key=lambda n: (-score[n], -reach[n]))[:15]
     print('top:', ', '.join(f'{n} {score[n]:.2f}' for n in top))
     print('wrote', os.path.relpath(OUT, REPO))
 
@@ -419,6 +429,67 @@ def write(score, hier):
         f.write('qol_governor_score = {\n\tvalue = 0\n')
         f.write('\n'.join(lines))
         f.write('\n}\n')
+
+
+def write_reach(reached, hier):
+    """qol_governor_reach_gap (location scope = the seat): nested if/else_if like write(), each
+    leaf adds qol_ggD of every location the seat reaches, D = proximity cost from the seat
+    rounded to REACH_BUCKET. qol_ggD = that location's wealth x the share of
+    qol_governor_gap_threshold a governor here would add on top of its current proximity
+    (80 - D / efficiency factor, capped at the threshold). Short names: ~400k references."""
+    tree = {}
+    for loc, path in hier.items():
+        if loc in reached:
+            node = tree
+            for p in path[1:]:
+                node = node.setdefault(p, {})
+            node[loc] = reached[loc]
+
+    buckets = list(range(0, int(SOURCE) + 1, REACH_BUCKET))
+    lines = []
+
+    def emit(node, depth, ind):
+        first = True
+        for name, child in node.items():
+            kw = 'if' if first else 'else_if'
+            first = False
+            if depth == 4:
+                lines.append(f'{ind}{kw} = {{ limit = {{ this = location:{name} }}')
+                by = {}
+                for u, d in child:
+                    b = min(buckets[-1], int(round(d / REACH_BUCKET)) * REACH_BUCKET)
+                    by.setdefault(b, []).append(u)
+                for b in sorted(by):
+                    lines.append(ind + '\t' + ' '.join(f'add=location:{u}.qol_gg{b}' for u in by[b]))
+                lines.append(f'{ind}}}')
+            else:
+                lvl = LEVELS[depth + 1]
+                lines.append(f'{ind}{kw} = {{')
+                lines.append(f'{ind}\tlimit = {{ {lvl} = {lvl}:{name} }}')
+                emit(child, depth + 1, ind + '\t')
+                lines.append(f'{ind}}}')
+
+    emit(tree, 0, '\t')
+    with open(OUT_REACH, 'w', encoding='utf-8-sig', newline='\n') as f:
+        f.write('# GENERATED by tools/gen_governor_map.py - do not edit by hand.\n')
+        f.write('# Live Governor Placement: wealth still lacking proximity within the reach of a governor\n')
+        f.write('# seat (2026-12-10, was the seat\'s area). Needs scope:player. See docs/GOVERNOR_MAP.md.\n\n')
+        for b in buckets:
+            f.write(f'# reached at proximity cost {b} (80 - {b} = {int(SOURCE) - b} proximity without efficiency)\n')
+            f.write(f'qol_gg{b} = {{\n\tvalue = 0\n\tif = {{\n\t\tlimit = {{\n'
+                    '\t\t\towner ?= scope:player\n'
+                    '\t\t\tOR = {\n\t\t\t\tintegration_level = integrated\n\t\t\t\tintegration_level = core\n\t\t\t}\n'
+                    '\t\t\tproximity < qol_governor_gap_threshold\n\t\t}\n'
+                    '\t\tvalue = qol_governor_source\n')
+            if b:
+                f.write(f'\t\tsubtract = {{ value = {b} divide = qol_governor_efficiency_factor }}\n')
+            f.write('\t\tmax = qol_governor_gap_threshold\n\t\tsubtract = proximity\n\t\tmin = 0\n'
+                    '\t\tmultiply = location_potential_tax_base\n\t\tdivide = qol_governor_gap_threshold\n'
+                    '\t}\n}\n\n')
+        f.write('qol_governor_reach_gap = {\n\tvalue = 0\n')
+        f.write('\n'.join(lines))
+        f.write('\n}\n')
+    print('wrote', os.path.relpath(OUT_REACH, REPO), f'({sum(len(v) for v in reached.values())} references)')
 
 
 if __name__ == '__main__':
